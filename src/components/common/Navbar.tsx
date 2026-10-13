@@ -39,16 +39,16 @@ export const Navbar: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center">
                 <div className="w-full h-full bg-[#0C0C10] rounded-[11px] flex items-center justify-center">
                   <span className="font-black text-xs tracking-tighter text-amber-400 group-hover:scale-110 transition-transform">
-                    UI
+                    DF
                   </span>
                 </div>
               </div>
               <div className="flex flex-col">
                 <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
-                  UIKEY <span className="text-brand-gold">AI</span>
+                  DocuForge <span className="text-brand-gold text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-brand-gold/30">AI</span>
                 </span>
-                <span className="text-[10px] text-zinc-400 -mt-1 tracking-wider uppercase font-semibold">
-                  PDF Suite
+                <span className="text-[10px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold">
+                  by UIKEY AI
                 </span>
               </div>
             </Link>

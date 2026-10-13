@@ -163,23 +163,36 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           {currentTools.map((t) => {
             const Icon = t.icon;
             const isActive = activeTool === t.id && !t.action;
+            const accessibleLabel = `${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`;
 
             return (
               <button
                 key={t.id}
                 onClick={() => handleToolClick(t)}
-                className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] p-1.5 rounded-xl transition shrink-0 relative ${
+                className={`flex flex-col items-center justify-center min-w-[62px] min-h-[50px] p-1.5 rounded-xl transition shrink-0 relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${
                   isActive
-                    ? 'bg-brand-gold text-black shadow-sm font-semibold'
-                    : 'text-zinc-300 hover:text-white bg-zinc-900/60 active:bg-white/10 border border-white/5'
+                    ? 'bg-brand-gold text-black shadow-gold-glow font-bold'
+                    : 'text-zinc-300 hover:text-white bg-zinc-900/70 active:bg-white/10 border border-white/5'
                 }`}
-                aria-label={t.label}
+                aria-label={accessibleLabel}
                 aria-pressed={isActive}
+                title={accessibleLabel}
               >
-                <Icon className="w-4 h-4" />
-                <span className="text-[9px] mt-1 text-center line-clamp-1 leading-none">{t.label}</span>
-                {t.badge && !isActive && (
-                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-brand-gold" />
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="text-[10px] mt-1 text-center font-medium line-clamp-1 leading-tight tracking-tight px-0.5">
+                  {t.label}
+                </span>
+                {t.badge && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold uppercase tracking-wider shadow-sm transition ${
+                      isActive
+                        ? 'bg-black text-brand-gold border border-brand-gold/40'
+                        : 'bg-brand-gold text-black'
+                    }`}
+                  >
+                    {t.badge}
+                  </span>
                 )}
               </button>
             );
@@ -266,39 +279,51 @@ function renderToolButton(
 ) {
   const Icon = t.icon;
   const isActive = activeTool === t.id && !t.action;
+  const accessibleLabel = `${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`;
 
   return (
     <button
       key={t.id}
       onClick={() => onClick(t)}
-      aria-label={`${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`}
+      aria-label={accessibleLabel}
       aria-pressed={isActive}
       className={`w-11 h-11 rounded-xl flex items-center justify-center transition relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${
         isActive
           ? 'bg-brand-gold text-black shadow-gold-glow font-bold'
           : 'text-zinc-400 hover:text-white hover:bg-white/5'
       }`}
-      title={`${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`}
+      title={accessibleLabel}
     >
-      <Icon className="w-4 h-4" />
-      {t.badge && !isActive && (
-        <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-brand-gold" />
+      <Icon className="w-4 h-4 shrink-0" />
+      {t.badge && (
+        <span
+          aria-hidden="true"
+          className={`absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full text-[8px] font-black uppercase tracking-wider shadow-sm transition ${
+            isActive
+              ? 'bg-black text-brand-gold border border-brand-gold/40'
+              : 'bg-brand-gold text-black'
+          }`}
+        >
+          {t.badge}
+        </span>
       )}
       {/* Desktop Flyout Tooltip */}
-      <div className="absolute left-14 hidden group-hover:block bg-[#1A1A22] text-white text-[11px] font-medium px-2.5 py-1 rounded-md border border-white/10 shadow-lg whitespace-nowrap z-50 pointer-events-none animate-fadeIn">
-        <div className="flex items-center gap-1.5">
-          <span>{t.label}</span>
-          {t.shortcut && (
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono text-[9px]">
-              {t.shortcut}
-            </kbd>
-          )}
-          {t.badge && (
-            <span className="text-[9px] px-1.5 py-0.2 bg-brand-gold text-black font-bold rounded-sm uppercase tracking-wider">
-              {t.badge}
-            </span>
-          )}
-        </div>
+      <div
+        role="tooltip"
+        aria-hidden="true"
+        className="absolute left-14 hidden group-hover:flex items-center gap-2 bg-[#1A1A22] text-white text-[11px] font-medium px-3 py-1.5 rounded-lg border border-white/10 shadow-2xl whitespace-nowrap z-50 pointer-events-none animate-fadeIn"
+      >
+        <span className="text-zinc-100 font-semibold">{t.label}</span>
+        {t.shortcut && (
+          <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono text-[9px] border border-white/10 shadow-xs">
+            {t.shortcut}
+          </kbd>
+        )}
+        {t.badge && (
+          <span className="text-[9px] px-1.5 py-0.5 bg-brand-gold text-black font-extrabold rounded-full uppercase tracking-wider shadow-xs">
+            {t.badge}
+          </span>
+        )}
       </div>
     </button>
   );

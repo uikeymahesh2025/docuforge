@@ -8,6 +8,9 @@ import {
   FileEdit,
   Sparkles,
   Type,
+  Loader2,
+  Info,
+  AlertCircle,
 } from 'lucide-react';
 import { useEditorStore } from '../../stores/useEditorStore';
 import {
@@ -75,6 +78,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
 
   const [pageDims, setPageDims] = useState<{ width: number; height: number }>({ width: 595, height: 842 });
+  const [isPageRendering, setIsPageRendering] = useState(true);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<{ x: number; y: number }[]>([]);
   const [shapeStart, setShapeStart] = useState<{ x: number; y: number } | null>(null);
@@ -158,6 +162,48 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
     return getWordClusters(extractedPageTextItems);
   }, [extractedPageTextItems, directTextScope]);
 
+  // Open Direct Text Edit dialog for a specific cluster with scope clustering fallback
+  const handleOpenEditCluster = (
+    cluster: TextClusterInfo,
+    clickCoords?: { clientX: number; clientY: number }
+  ) => {
+    let wordCl = cluster.wordCluster || (directTextScope === 'word' ? cluster : undefined);
+    let lineCl = cluster.lineCluster || (directTextScope === 'line' ? cluster : undefined);
+    const paraCl = cluster.paragraphCluster || (directTextScope === 'paragraph' ? cluster : undefined);
+
+    if (clickCoords && !lineCl && directTextScope === 'paragraph') {
+      const clickY = cluster.y;
+      const lines = getLineClusters(extractedPageTextItems).filter(
+        (l) => l.paragraphCluster?.id === cluster.id
+      );
+      lineCl = lines.find((l) => clickY >= l.y - 4 && clickY <= l.y + l.height + 4) || lines[0];
+    }
+    if (clickCoords && !wordCl && (directTextScope === 'line' || directTextScope === 'paragraph')) {
+      const words = getWordClusters(extractedPageTextItems).filter((w) =>
+        lineCl ? w.lineCluster?.id === lineCl.id : w.paragraphCluster?.id === cluster.id
+      );
+      wordCl = words[0];
+    }
+
+    setEditingModal({
+      id: cluster.id,
+      originalText: cluster.str,
+      newText: cluster.str,
+      fontSize: cluster.fontSize,
+      color: '#000000',
+      backgroundColor: '#ffffff',
+      x: cluster.x,
+      y: cluster.y,
+      width: cluster.width,
+      height: cluster.height,
+      isExistingEdit: false,
+      scope: directTextScope,
+      wordCluster: wordCl,
+      lineCluster: lineCl,
+      paragraphCluster: paraCl,
+    });
+  };
+
   // Smoothly scroll active search match into view
   useEffect(() => {
     if (activeSearchMatchIndex >= 0 && searchMatches.length > 0) {
@@ -237,6 +283,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
 
     let isCancelled = false;
     const renderPdf = async () => {
+      setIsPageRendering(true);
       try {
         const doc = await loadPdfDocument(pdfBytes);
         if (isCancelled || !pdfCanvasRef.current) return;
@@ -268,6 +315,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
         }
       } catch (err) {
         console.error('Error rendering PDF page canvas:', err);
+      } finally {
+        if (!isCancelled) {
+          setIsPageRendering(false);
+        }
       }
     };
 
@@ -604,7 +655,35 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
 
     if (activeTool === 'direct-text') {
-      // Handled by text overlay elements
+      // Proximity hit-testing fallback: if user clicks near an unedited text cluster, target it!
+      const availableClusters = displayedClusters.filter(
+        (c) =>
+          !directTextEdits.some(
+            (edit) =>
+              edit.pageNumber === currentPage &&
+              (edit.id === c.id ||
+                (c.lineCluster && edit.id === c.lineCluster.id) ||
+                (c.wordCluster && edit.id === c.wordCluster.id) ||
+                (c.paragraphCluster && edit.id === c.paragraphCluster.id))
+          )
+      );
+
+      let closest: typeof availableClusters[0] | null = null;
+      let minDistance = 24; // 24px proximity threshold
+
+      for (const c of availableClusters) {
+        const dx = Math.max(c.x - coords.x, 0, coords.x - (c.x + c.width));
+        const dy = Math.max(c.y - coords.y, 0, coords.y - (c.y + c.height));
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDistance) {
+          minDistance = dist;
+          closest = c;
+        }
+      }
+
+      if (closest) {
+        handleOpenEditCluster(closest, { clientX, clientY });
+      }
       return;
     }
 
@@ -858,49 +937,49 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
 
       {/* Floating Direct Text Edit Tool Scope Selector */}
       {activeTool === 'direct-text' && (
-        <div className="sticky top-4 left-0 right-0 z-30 flex justify-center pointer-events-none mb-[-42px]">
-          <div className="pointer-events-auto bg-[#121218]/95 backdrop-blur-md border border-brand-gold/40 rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-3 animate-fadeIn">
-            <div className="flex items-center gap-1.5 text-xs text-brand-gold font-bold">
+        <div className="sticky top-3 sm:top-4 left-0 right-0 z-30 flex flex-col items-center pointer-events-none px-2 mb-[-42px] gap-2">
+          <div className="pointer-events-auto bg-[#121218]/95 backdrop-blur-md border border-brand-gold/40 rounded-full px-3 sm:px-4 py-1.5 shadow-2xl flex items-center gap-2 sm:gap-3 animate-fadeIn max-w-[95vw]">
+            <div className="flex items-center gap-1.5 text-xs text-brand-gold font-bold shrink-0">
               <Type className="w-3.5 h-3.5" />
-              <span>Direct Text Edit</span>
+              <span className="hidden sm:inline">Direct Text Edit</span>
             </div>
-            <div className="h-3 w-[1px] bg-white/20" />
-            <div className="flex items-center bg-black/50 p-0.5 rounded-full border border-white/10 text-[11px]">
+            <div className="h-3 w-[1px] bg-white/20 hidden sm:block" />
+            <div className="flex items-center bg-black/50 p-0.5 rounded-full border border-white/10 text-[11px] shrink-0">
               <button
                 type="button"
                 onClick={() => setDirectTextScope('word')}
-                className={`px-3 py-0.5 rounded-full transition font-semibold ${
+                className={`px-2.5 sm:px-3 py-0.5 rounded-full transition font-semibold text-[10px] sm:text-[11px] ${
                   directTextScope === 'word'
                     ? 'bg-brand-gold text-black shadow-xs'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                Word Mode
+                Word
               </button>
               <button
                 type="button"
                 onClick={() => setDirectTextScope('line')}
-                className={`px-3 py-0.5 rounded-full transition font-semibold ${
+                className={`px-2.5 sm:px-3 py-0.5 rounded-full transition font-semibold text-[10px] sm:text-[11px] ${
                   directTextScope === 'line'
                     ? 'bg-brand-gold text-black shadow-xs'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                Line Mode
+                Line
               </button>
               <button
                 type="button"
                 onClick={() => setDirectTextScope('paragraph')}
-                className={`px-3 py-0.5 rounded-full transition font-semibold ${
+                className={`px-2.5 sm:px-3 py-0.5 rounded-full transition font-semibold text-[10px] sm:text-[11px] ${
                   directTextScope === 'paragraph'
                     ? 'bg-brand-gold text-black shadow-xs'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                Paragraph Mode
+                Paragraph
               </button>
             </div>
-            <span className="text-[10px] text-zinc-400 hidden sm:inline">
+            <span className="text-[10px] text-zinc-400 hidden lg:inline">
               {directTextScope === 'word'
                 ? 'Hover & click any word to edit'
                 : directTextScope === 'line'
@@ -908,14 +987,20 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                 : 'Hover & click any paragraph to edit'}
             </span>
           </div>
+
+          {/* Notice if the page has no extracted text items (scanned image / flattened) */}
+          {extractedPageTextItems.length === 0 && !isPageRendering && (
+            <div className="pointer-events-auto bg-amber-950/90 border border-brand-gold/40 rounded-2xl px-3.5 py-1.5 shadow-2xl flex items-center gap-2 text-[11px] text-amber-200 animate-fadeIn max-w-lg text-center">
+              <Info className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+              <span>
+                No selectable text layer found on this page (likely a scanned image). Use <strong>Add Text (T)</strong> to overlay text.
+              </span>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Centering & Scroll Area:
-          min-w-full and min-h-full ensure it takes at least 100% of viewport.
-          w-fit and h-fit ensure it expands when canvas is larger (zoomed in),
-          so left, right, top, bottom edges are 100% scrollable and never clipped.
-      */}
+      {/* Centering & Scroll Area */}
       <div
         data-scroll-area="true"
         className="min-w-full min-h-full w-fit h-fit flex p-4 sm:p-8 box-border"
@@ -927,6 +1012,43 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
             height: `${pageDims.height}px`,
           }}
         >
+        {/* PDF Page Canvas Skeleton Loader */}
+        {isPageRendering && (
+          <div
+            className="absolute inset-0 bg-[#14141C] rounded-sm flex flex-col items-center justify-center overflow-hidden z-25 border border-white/5 animate-pulse"
+            style={{
+              width: `${pageDims.width}px`,
+              height: `${pageDims.height}px`,
+            }}
+          >
+            {/* Shimmer layout lines simulating a document */}
+            <div className="w-full h-full p-8 sm:p-12 flex flex-col gap-5 opacity-40">
+              <div className="h-6 bg-brand-gold/30 rounded-md w-3/4" />
+              <div className="h-3 bg-zinc-700/50 rounded w-1/2" />
+              <div className="h-px bg-white/10 w-full my-1" />
+              <div className="space-y-3">
+                <div className="h-3 bg-zinc-700/40 rounded w-full" />
+                <div className="h-3 bg-zinc-700/40 rounded w-11/12" />
+                <div className="h-3 bg-zinc-700/40 rounded w-4/5" />
+                <div className="h-3 bg-zinc-700/40 rounded w-9/12" />
+              </div>
+              <div className="space-y-3 mt-4">
+                <div className="h-3 bg-zinc-700/40 rounded w-full" />
+                <div className="h-3 bg-zinc-700/40 rounded w-5/6" />
+                <div className="h-3 bg-zinc-700/40 rounded w-3/4" />
+              </div>
+            </div>
+
+            {/* Center Loading Badge */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-black/85 backdrop-blur-md border border-brand-gold/40 shadow-2xl text-xs text-zinc-100">
+                <Loader2 className="w-4 h-4 text-brand-gold animate-spin" />
+                <span className="font-semibold">Rendering Page {currentPage}...</span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* PDF.js Page Canvas */}
         <canvas
           ref={pdfCanvasRef}
@@ -1055,55 +1177,14 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                   key={cluster.id}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!lineCl && directTextScope === 'paragraph') {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const clickY = (e.clientY - rect.top) / scale + cluster.y;
-                      const lines = getLineClusters(extractedPageTextItems).filter(
-                        (l) => l.paragraphCluster?.id === cluster.id
-                      );
-                      lineCl = lines.find((l) => clickY >= l.y - 4 && clickY <= l.y + l.height + 4) || lines[0];
-                    }
-                    if (!wordCl && (directTextScope === 'line' || directTextScope === 'paragraph')) {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const clickX = (e.clientX - rect.left) / scale + cluster.x;
-                      const clickY = (e.clientY - rect.top) / scale + cluster.y;
-                      const words = getWordClusters(extractedPageTextItems).filter((w) =>
-                        lineCl ? w.lineCluster?.id === lineCl.id : w.paragraphCluster?.id === cluster.id
-                      );
-                      wordCl =
-                        words.find(
-                          (w) =>
-                            clickY >= w.y - 4 &&
-                            clickY <= w.y + w.height + 4 &&
-                            clickX >= w.x - 4 &&
-                            clickX <= w.x + w.width + 4
-                        ) || words[0];
-                    }
-
-                    setEditingModal({
-                      id: cluster.id,
-                      originalText: cluster.str,
-                      newText: cluster.str,
-                      fontSize: cluster.fontSize,
-                      color: '#000000',
-                      backgroundColor: '#ffffff',
-                      x: cluster.x,
-                      y: cluster.y,
-                      width: cluster.width,
-                      height: cluster.height,
-                      isExistingEdit: false,
-                      scope: directTextScope,
-                      wordCluster: wordCl,
-                      lineCluster: lineCl,
-                      paragraphCluster: paraCl,
-                    });
+                    handleOpenEditCluster(cluster, { clientX: e.clientX, clientY: e.clientY });
                   }}
                   style={{
                     position: 'absolute',
                     left: `${cluster.x * scale}px`,
                     top: `${cluster.y * scale}px`,
-                    width: `${cluster.width * scale}px`,
-                    height: `${cluster.height * scale}px`,
+                    width: `${Math.max(cluster.width * scale, 12)}px`,
+                    height: `${Math.max(cluster.height * scale, 16)}px`,
                     zIndex: 20,
                   }}
                   className="cursor-text border border-transparent bg-transparent hover:border-amber-400/90 hover:bg-amber-400/20 hover:shadow-xs rounded-xs transition-colors"
@@ -1415,7 +1496,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
           onClick={() => setEditingModal(null)}
         >
           <div
-            className="bg-[#121218] border border-white/10 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"
+            className="bg-[#121218] border border-white/10 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3.5 sm:space-y-4 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

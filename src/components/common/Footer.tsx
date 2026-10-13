@@ -46,14 +46,19 @@ export const Footer: React.FC = () => {
         <div className="col-span-2 space-y-3">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-brand-gold flex items-center justify-center text-black font-black text-xs">
-              UI
+              DF
             </div>
-            <span className="text-base font-bold text-white tracking-tight">
-              UIKEY <span className="text-brand-gold">AI</span>
-            </span>
+            <div className="flex flex-col">
+              <span className="text-base font-bold text-white tracking-tight leading-none">
+                DocuForge <span className="text-brand-gold">AI</span>
+              </span>
+              <span className="text-[10px] text-zinc-400 font-semibold tracking-wider uppercase mt-0.5">
+                by UIKEY AI
+              </span>
+            </div>
           </div>
           <p className="text-zinc-400 text-xs leading-relaxed max-w-sm">
-            Powerful PDF tools. Simple workflow. Edit, convert, organize, compress, and sign PDF files directly inside your browser without creating an account.
+            Professional PDF tools built for speed and privacy. Edit, convert, organize, compress, and sign PDF files directly inside your browser with zero server uploads.
           </p>
           <div className="pt-2 flex items-center gap-2 text-zinc-500 text-[11px]">
             <span>Crafted for speed & privacy</span>
@@ -104,7 +109,7 @@ export const Footer: React.FC = () => {
       <div className="border-t border-white/5 py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-[11px] text-zinc-500">
           <div className="flex flex-col sm:flex-row items-center gap-3">
-            <p>© 2026 UIKEY AI. All rights reserved.</p>
+            <p>© 2026 DocuForge by UIKEY AI. All rights reserved.</p>
             <span className="hidden sm:inline text-zinc-700">•</span>
             {/* 100% Local Browser Privacy Badge */}
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold">

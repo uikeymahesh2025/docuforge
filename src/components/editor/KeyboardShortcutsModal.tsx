@@ -54,6 +54,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         { label: 'Draw with Pen', keys: ['D'] },
         { label: 'Highlighter', keys: ['H'] },
         { label: 'Signature', keys: ['S'] },
+        { label: 'Eraser', keys: ['E'] },
       ],
     },
   ];

@@ -830,7 +830,21 @@ export async function getPageTextItemsWithCoords(
       width: itemWidth,
       height: itemHeight,
       fontSize,
-      fontName: item.fontName || 'Helvetica',
+      fontName: (() => {
+        const fontStyle = (textContent.styles as any)?.[item.fontName];
+        let font = fontStyle?.fontFamily || item.fontName || 'Helvetica';
+        if (/^g_d\d+/i.test(font) || font.length < 3) {
+          const lower = (item.fontName || '').toLowerCase();
+          if (lower.includes('times') || lower.includes('serif') || lower.includes('georgia')) {
+            font = 'Times New Roman, Georgia, serif';
+          } else if (lower.includes('courier') || lower.includes('mono')) {
+            font = 'Courier New, monospace';
+          } else {
+            font = 'Inter, Helvetica, Arial, sans-serif';
+          }
+        }
+        return font;
+      })(),
       wordBreakBefore: hasLeadingSpace,
       wordBreakAfter: hasTrailingSpace,
     });

@@ -230,9 +230,21 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ onClose, isMob
 
   if (isMobile) {
     return (
-      <div className="fixed inset-x-0 bottom-16 bg-[#121218] border-t border-white/10 p-5 rounded-t-3xl shadow-2xl z-40 animate-fadeIn">
-        {content}
-      </div>
+      <>
+        {/* Backdrop for easy dismiss by tapping outside */}
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 animate-fadeIn xl:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+
+        {/* Bottom Drawer */}
+        <div className="fixed inset-x-0 bottom-16 bg-[#121218] border-t border-white/15 px-5 pt-3 pb-8 rounded-t-3xl shadow-2xl z-50 animate-fadeIn max-h-[75vh] overflow-y-auto">
+          {/* Drag handle bar */}
+          <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-3" />
+          {content}
+        </div>
+      </>
     );
   }
 

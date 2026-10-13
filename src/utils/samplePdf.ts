@@ -13,6 +13,12 @@ export async function getSamplePdfBytes(): Promise<Uint8Array> {
   }
 
   const doc = await PDFDocument.create();
+  doc.setTitle('DocuForge • Service Agreement Sample');
+  doc.setAuthor('DocuForge by UIKEY AI');
+  doc.setSubject('100% Client-Side Private PDF Editor Demo');
+  doc.setCreator('DocuForge PDF Suite');
+  doc.setProducer('DocuForge Local Engine');
+
   const helvetica = await doc.embedFont(StandardFonts.Helvetica);
   const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
   const helveticaOblique = await doc.embedFont(StandardFonts.HelveticaOblique);
@@ -30,7 +36,7 @@ export async function getSamplePdfBytes(): Promise<Uint8Array> {
     color: rgb(0.83, 0.69, 0.22), // Gold
   });
 
-  page1.drawText('UIKEY AI DOCUFORGE • SAMPLE DOCUMENT', {
+  page1.drawText('DOCUFORGE PDF SUITE • SAMPLE DOCUMENT', {
     x: 40,
     y: p1H - 50,
     size: 9,
@@ -38,7 +44,7 @@ export async function getSamplePdfBytes(): Promise<Uint8Array> {
     color: rgb(0.83, 0.69, 0.22),
   });
 
-  page1.drawText('PRIVATE CLIENT-SIDE DEMO', {
+  page1.drawText('DOCUFORGE BY UIKEY AI', {
     x: p1W - 175,
     y: p1H - 50,
     size: 9,
@@ -186,7 +192,7 @@ export async function getSamplePdfBytes(): Promise<Uint8Array> {
   });
 
   // Footer
-  page1.drawText('Page 1 of 2 • DocuForge Private PDF Suite', {
+  page1.drawText('Page 1 of 2 • DocuForge PDF Suite by UIKEY AI', {
     x: 40,
     y: 35,
     size: 8,
@@ -249,7 +255,7 @@ export async function getSamplePdfBytes(): Promise<Uint8Array> {
     p2Y -= 22;
   }
 
-  page2.drawText('Page 2 of 2 • DocuForge Private PDF Suite', {
+  page2.drawText('Page 2 of 2 • DocuForge PDF Suite by UIKEY AI', {
     x: 40,
     y: 35,
     size: 8,

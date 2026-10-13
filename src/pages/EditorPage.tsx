@@ -43,7 +43,7 @@ import { SignatureModal } from '../components/editor/SignatureModal';
 import { KeyboardShortcutsModal } from '../components/editor/KeyboardShortcutsModal';
 import { ExportOptionsModal } from '../components/editor/ExportOptionsModal';
 import { FileUploader } from '../components/tools/FileUploader';
-import { ProcessingModal } from '../components/tools/ProcessingModal';
+import { ProcessingModal, ProgressStage } from '../components/tools/ProcessingModal';
 import { ResultModal } from '../components/tools/ResultModal';
 import { bakeAnnotationsOnPdf } from '../pdf/pdfModifier';
 import { searchPdf, loadPdfDocument, findPdfSearchMatches } from '../pdf/pdfManager';
@@ -72,6 +72,7 @@ export const EditorPage: React.FC = () => {
     scale,
     rotation,
     activeTool,
+    setActiveTool,
     annotations,
     directTextEdits,
     imageReplacements,
@@ -125,6 +126,10 @@ export const EditorPage: React.FC = () => {
   // Processing & Export
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingStatus, setProcessingStatus] = useState('Processing...');
+  const [loadingProgress, setLoadingProgress] = useState<number | undefined>(undefined);
+  const [loadingStageSubtitle, setLoadingStageSubtitle] = useState<string | undefined>(undefined);
+  const [loadingStages, setLoadingStages] = useState<ProgressStage[]>([]);
+  const abortLoadingRef = useRef(false);
   const [exportResult, setExportResult] = useState<Uint8Array | null>(null);
   const [exportFileName, setExportFileName] = useState('');
   const [lastExportOptions, setLastExportOptions] = useState<{
@@ -132,6 +137,16 @@ export const EditorPage: React.FC = () => {
     pageRange: string;
     flatten: boolean;
   } | null>(null);
+
+  const handleCancelLoading = () => {
+    abortLoadingRef.current = true;
+    setIsProcessing(false);
+    addToast({
+      type: 'info',
+      title: 'Loading Cancelled',
+      message: 'PDF document processing was cancelled.',
+    });
+  };
 
   // Error & Recovery States
   const [passwordModal, setPasswordModal] = useState<{
@@ -235,6 +250,28 @@ export const EditorPage: React.FC = () => {
       } else if (e.key === '?' && !isInput) {
         e.preventDefault();
         setIsShortcutsOpen(true);
+      } else if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Single-key shortcuts for fast tool switching
+        const k = e.key.toLowerCase();
+        if (k === 'v') {
+          e.preventDefault();
+          setActiveTool('select');
+        } else if (k === 't') {
+          e.preventDefault();
+          setActiveTool('text');
+        } else if (k === 'd') {
+          e.preventDefault();
+          setActiveTool('draw');
+        } else if (k === 'h') {
+          e.preventDefault();
+          setActiveTool('highlight');
+        } else if (k === 's') {
+          e.preventDefault();
+          setIsSignatureOpen(true);
+        } else if (k === 'e') {
+          e.preventDefault();
+          setActiveTool('eraser');
+        }
       }
     };
 
@@ -246,6 +283,8 @@ export const EditorPage: React.FC = () => {
     selectedAnnotationId,
     deleteAnnotation,
     setScale,
+    setActiveTool,
+    setIsSignatureOpen,
     isSearchOpen,
     setIsSearchOpen,
     pdfBytes,
@@ -291,14 +330,50 @@ export const EditorPage: React.FC = () => {
     name: string,
     password?: string
   ) => {
+    abortLoadingRef.current = false;
     setIsProcessing(true);
-    setProcessingStatus('Reading PDF file...');
+    setProcessingStatus('Loading PDF Document');
+    setLoadingStageSubtitle('Reading file bytes into local memory...');
+    setLoadingProgress(20);
+    setLoadingStages([
+      { label: 'Reading binary bytes into memory', status: 'active' },
+      { label: 'Parsing PDF structure & font tables', status: 'pending' },
+      { label: 'Rendering page canvas & workspace', status: 'pending' },
+    ]);
+
     try {
       await new Promise((r) => setTimeout(r, 60));
-      setProcessingStatus('Rendering document pages...');
-      const doc = await loadPdfDocument(bytes, password);
+      if (abortLoadingRef.current) return;
 
-      setProcessingStatus('Preparing editor workspace...');
+      setLoadingProgress(55);
+      setLoadingStageSubtitle('Parsing PDF document structure...');
+      setLoadingStages([
+        { label: 'Reading binary bytes into memory', status: 'completed' },
+        { label: 'Parsing PDF structure & font tables', status: 'active' },
+        { label: 'Rendering page canvas & workspace', status: 'pending' },
+      ]);
+
+      const doc = await loadPdfDocument(bytes, password);
+      if (abortLoadingRef.current) return;
+
+      setLoadingProgress(85);
+      setLoadingStageSubtitle('Preparing interactive editor canvas...');
+      setLoadingStages([
+        { label: 'Reading binary bytes into memory', status: 'completed' },
+        { label: 'Parsing PDF structure & font tables', status: 'completed' },
+        { label: 'Rendering page canvas & workspace', status: 'active' },
+      ]);
+
+      await new Promise((r) => setTimeout(r, 40));
+      if (abortLoadingRef.current) return;
+
+      setLoadingProgress(100);
+      setLoadingStages([
+        { label: 'Reading binary bytes into memory', status: 'completed' },
+        { label: 'Parsing PDF structure & font tables', status: 'completed' },
+        { label: 'Rendering page canvas & workspace', status: 'completed' },
+      ]);
+
       setPdf(bytes, name, doc.numPages);
 
       // Check if large file
@@ -331,6 +406,8 @@ export const EditorPage: React.FC = () => {
         // ignore
       }
     } catch (err: any) {
+      if (abortLoadingRef.current) return;
+
       const msg = err?.message?.toLowerCase() || '';
       const isPassword =
         err?.name === 'PasswordException' ||
@@ -354,7 +431,9 @@ export const EditorPage: React.FC = () => {
         });
       }
     } finally {
-      setIsProcessing(false);
+      if (!abortLoadingRef.current) {
+        setIsProcessing(false);
+      }
     }
   };
 
@@ -604,7 +683,10 @@ export const EditorPage: React.FC = () => {
         <ProcessingModal
           isOpen={isProcessing}
           statusText={processingStatus}
-          onCancel={() => setIsProcessing(false)}
+          stageSubtitle={loadingStageSubtitle}
+          progress={loadingProgress}
+          stages={loadingStages}
+          onCancel={handleCancelLoading}
         />
 
         {/* Password Decryption Modal */}
@@ -1285,7 +1367,10 @@ export const EditorPage: React.FC = () => {
       <ProcessingModal
         isOpen={isProcessing}
         statusText={processingStatus}
-        onCancel={() => setIsProcessing(false)}
+        stageSubtitle={loadingStageSubtitle}
+        progress={loadingProgress}
+        stages={loadingStages}
+        onCancel={handleCancelLoading}
       />
 
       {/* Result Modal with download and retry */}
