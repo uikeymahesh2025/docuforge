@@ -17,6 +17,7 @@ import { FileUploader } from '../../components/tools/FileUploader';
 import { loadPdfDocument } from '../../pdf/pdfManager';
 import { convertPdfToInkSaver, InkSaverOptions } from '../../pdf/pdfModifier';
 import { useToastStore } from '../../stores/useToastStore';
+import { applyInkSaverToImageData } from '../../utils/imageProcessor';
 
 export const InkSaverPage: React.FC = () => {
   const addToast = useToastStore((state) => state.addToast);
@@ -80,6 +81,8 @@ export const InkSaverPage: React.FC = () => {
       origCanvas.height = Math.floor(viewport.height);
       const origCtx = origCanvas.getContext('2d');
       if (origCtx) {
+        origCtx.fillStyle = '#ffffff';
+        origCtx.fillRect(0, 0, origCanvas.width, origCanvas.height);
         await page.render({ canvasContext: origCtx, viewport } as any).promise;
         setPreviewOriginalUrl(origCanvas.toDataURL('image/jpeg', 0.8));
 
@@ -89,38 +92,11 @@ export const InkSaverPage: React.FC = () => {
         procCanvas.height = origCanvas.height;
         const procCtx = procCanvas.getContext('2d');
         if (procCtx) {
+          procCtx.fillStyle = '#ffffff';
+          procCtx.fillRect(0, 0, procCanvas.width, procCanvas.height);
           procCtx.drawImage(origCanvas, 0, 0);
           const imgData = procCtx.getImageData(0, 0, procCanvas.width, procCanvas.height);
-          const d = imgData.data;
-
-          for (let i = 0; i < d.length; i += 4) {
-            const r = d[i];
-            const g = d[i + 1];
-            const b = d[i + 2];
-            const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-
-            if (currentMode === 'ink-saver') {
-              if (gray >= thresh) {
-                d[i] = 255;
-                d[i + 1] = 255;
-                d[i + 2] = 255;
-              } else {
-                const boost = Math.max(0, gray - 20);
-                d[i] = boost;
-                d[i + 1] = boost;
-                d[i + 2] = boost;
-              }
-            } else if (currentMode === 'monochrome') {
-              const val = gray >= 150 ? 255 : 0;
-              d[i] = val;
-              d[i + 1] = val;
-              d[i + 2] = val;
-            } else {
-              d[i] = gray;
-              d[i + 1] = gray;
-              d[i + 2] = gray;
-            }
-          }
+          applyInkSaverToImageData(imgData, currentMode, thresh);
 
           procCtx.putImageData(imgData, 0, 0);
           setPreviewProcessedUrl(procCanvas.toDataURL('image/jpeg', 0.8));
@@ -253,11 +229,10 @@ export const InkSaverPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleModeChange('ink-saver')}
-                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                      mode === 'ink-saver'
+                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${mode === 'ink-saver'
                         ? 'border-emerald-500 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                    }`}
+                      }`}
                   >
                     <Leaf className="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" />
                     <div>
@@ -276,11 +251,10 @@ export const InkSaverPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleModeChange('grayscale')}
-                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                      mode === 'grayscale'
+                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${mode === 'grayscale'
                         ? 'border-emerald-500 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                    }`}
+                      }`}
                   >
                     <Sliders className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
                     <div>
@@ -294,11 +268,10 @@ export const InkSaverPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleModeChange('monochrome')}
-                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                      mode === 'monochrome'
+                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${mode === 'monochrome'
                         ? 'border-emerald-500 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                    }`}
+                      }`}
                   >
                     <Printer className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
                     <div>

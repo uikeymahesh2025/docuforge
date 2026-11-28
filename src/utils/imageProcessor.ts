@@ -62,6 +62,8 @@ export async function rotateImage(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
 
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, newW, newH);
   ctx.translate(newW / 2, newH / 2);
   ctx.rotate(rad);
   ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
@@ -97,6 +99,8 @@ export async function cropImage(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
 
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(
     img,
     clampedX,
@@ -483,6 +487,202 @@ export function defaultQuad(w: number, h: number): QuadPoints {
 }
 
 /**
+ * Computes fast per-pixel local mean luminance using a 2D Integral Image (Summed Area Table).
+ * Prevents dim mobile photos or shadowed paper from turning black under global thresholding.
+ */
+export function computeLocalMeanLuminance(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  windowRadius?: number
+): Float32Array {
+  const n = width * height;
+  const lum = new Float32Array(n);
+  const integral = new Float64Array((width + 1) * (height + 1));
+  const stride = width + 1;
+
+  for (let y = 0; y < height; y++) {
+    let rowSum = 0;
+    const rowOff = y * width;
+    const intRow = (y + 1) * stride;
+    const prevIntRow = y * stride;
+    for (let x = 0; x < width; x++) {
+      const idx = (rowOff + x) * 4;
+      const g = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      lum[rowOff + x] = g;
+      rowSum += g;
+      integral[intRow + x + 1] = integral[prevIntRow + x + 1] + rowSum;
+    }
+  }
+
+  const r = windowRadius ?? Math.max(15, Math.min(64, Math.round(Math.min(width, height) * 0.04)));
+  const means = new Float32Array(n);
+
+  for (let y = 0; y < height; y++) {
+    const y1 = Math.max(0, y - r);
+    const y2 = Math.min(height - 1, y + r);
+    const r1 = y1 * stride;
+    const r2 = (y2 + 1) * stride;
+    const rowOff = y * width;
+
+    for (let x = 0; x < width; x++) {
+      const x1 = Math.max(0, x - r);
+      const x2 = Math.min(width - 1, x + r);
+      const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+      const sum =
+        integral[r2 + x2 + 1] -
+        integral[r1 + x2 + 1] -
+        integral[r2 + x1] +
+        integral[r1 + x1];
+      means[rowOff + x] = sum / area;
+    }
+  }
+
+  return means;
+}
+
+/**
+ * Applies adaptive document enhancement filters in-place on ImageData.
+ * Uses local illumination normalization so mobile photos with shadows or dim lighting
+ * always produce clean white paper and crisp text instead of black pages.
+ */
+export function applyAdaptiveDocumentFilterToImageData(
+  imgData: ImageData,
+  filter: 'magic' | 'bw' | 'grayscale'
+): void {
+  const d = imgData.data;
+  const { width, height } = imgData;
+
+  if (filter === 'grayscale') {
+    for (let i = 0; i < d.length; i += 4) {
+      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      d[i] = g;
+      d[i + 1] = g;
+      d[i + 2] = g;
+      d[i + 3] = 255;
+    }
+    return;
+  }
+
+  const localMeans = computeLocalMeanLuminance(d, width, height);
+  const totalPixels = width * height;
+
+  if (filter === 'bw') {
+    for (let p = 0; p < totalPixels; p++) {
+      const i = p * 4;
+      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const localMean = localMeans[p];
+      // Adaptive threshold: pixel is ink only if significantly darker than local paper illumination
+      const isInk = g < 215 && g < localMean * 0.84 - 6;
+      const val = isInk ? 0 : 255;
+      d[i] = val;
+      d[i + 1] = val;
+      d[i + 2] = val;
+      d[i + 3] = 255;
+    }
+    return;
+  }
+
+  // 'magic': Illumination-normalized scan (clean white paper, crisp dark text & vivid stamps)
+  for (let p = 0; p < totalPixels; p++) {
+    const i = p * 4;
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const localMean = Math.max(localMeans[p], 40);
+
+    // Normalize brightness relative to local paper illumination
+    const gain = Math.min(3.2, 245 / localMean);
+    let nr = Math.min(255, r * gain);
+    let ng = Math.min(255, g * gain);
+    let nb = Math.min(255, b * gain);
+
+    const nLum = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+    if (lum >= localMean * 0.91 - 4 || nLum > 220) {
+      // Paper background -> clean bright white
+      nr = 255;
+      ng = 255;
+      nb = 255;
+    } else {
+      // Foreground ink/stamps -> deepen contrast slightly
+      nr = Math.max(0, Math.min(255, (nr - 18) * 1.12));
+      ng = Math.max(0, Math.min(255, (ng - 18) * 1.12));
+      nb = Math.max(0, Math.min(255, (nb - 18) * 1.12));
+    }
+
+    d[i] = nr;
+    d[i + 1] = ng;
+    d[i + 2] = nb;
+    d[i + 3] = 255;
+  }
+}
+
+/**
+ * Applies adaptive ink-saver, monochrome, or grayscale filtering in-place on ImageData.
+ * Uses local background estimation so dim mobile photos and shadowed pages are whitened
+ * cleanly instead of turning solid black.
+ */
+export function applyInkSaverToImageData(
+  imgData: ImageData,
+  mode: 'grayscale' | 'ink-saver' | 'monochrome',
+  contrastThreshold = 210
+): void {
+  const d = imgData.data;
+  const { width, height } = imgData;
+
+  if (mode === 'grayscale') {
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      d[i] = gray;
+      d[i + 1] = gray;
+      d[i + 2] = gray;
+      d[i + 3] = 255;
+    }
+    return;
+  }
+
+  const localMeans = computeLocalMeanLuminance(d, width, height);
+  const totalPixels = width * height;
+
+  if (mode === 'monochrome') {
+    for (let p = 0; p < totalPixels; p++) {
+      const i = p * 4;
+      const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const localMean = localMeans[p];
+      const isInk = gray < 215 && gray < localMean * 0.84 - 6;
+      const val = isInk ? 0 : 255;
+      d[i] = val;
+      d[i + 1] = val;
+      d[i + 2] = val;
+      d[i + 3] = 255;
+    }
+    return;
+  }
+
+  // 'ink-saver': Drop light tints and shadowed paper backgrounds to pure white (#FFFFFF)
+  // while keeping text dark and crisp.
+  for (let p = 0; p < totalPixels; p++) {
+    const i = p * 4;
+    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const localMean = localMeans[p];
+
+    if (gray >= contrastThreshold || (localMean > 45 && gray >= localMean * 0.91 - 4)) {
+      d[i] = 255;
+      d[i + 1] = 255;
+      d[i + 2] = 255;
+    } else {
+      // Darken ink relative to local background for crisp readability
+      const boost = Math.max(0, Math.min(180, gray - 25));
+      d[i] = boost;
+      d[i + 1] = boost;
+      d[i + 2] = boost;
+    }
+    d[i + 3] = 255;
+  }
+}
+
+/**
  * Applies document enhancement filters (Magic contrast, Clean B&W, Grayscale)
  */
 export async function applyDocumentFilter(
@@ -498,51 +698,11 @@ export async function applyDocumentFilter(
   const ctx = canvas.getContext('2d');
   if (!ctx) return dataUrl;
 
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0);
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const d = imgData.data;
-
-  if (filter === 'grayscale') {
-    for (let i = 0; i < d.length; i += 4) {
-      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      d[i] = g;
-      d[i + 1] = g;
-      d[i + 2] = g;
-    }
-  } else if (filter === 'bw') {
-    // High contrast black and white (CamScanner text scan)
-    for (let i = 0; i < d.length; i += 4) {
-      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      const val = g < 138 ? 0 : 255;
-      d[i] = val;
-      d[i + 1] = val;
-      d[i + 2] = val;
-    }
-  } else if (filter === 'magic') {
-    // Magic color: contrast stretch + shadow neutralization for clean documents
-    for (let i = 0; i < d.length; i += 4) {
-      let r = d[i];
-      let g = d[i + 1];
-      let b = d[i + 2];
-
-      // Contrast enhancement curve
-      r = Math.min(255, Math.max(0, (r - 28) * 1.32));
-      g = Math.min(255, Math.max(0, (g - 28) * 1.32));
-      b = Math.min(255, Math.max(0, (b - 28) * 1.32));
-
-      // Neutralize slight page background yellowing/graying
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      if (lum > 210) {
-        r = Math.min(255, r + (255 - lum) * 0.8);
-        g = Math.min(255, g + (255 - lum) * 0.8);
-        b = Math.min(255, b + (255 - lum) * 0.8);
-      }
-
-      d[i] = r;
-      d[i + 1] = g;
-      d[i + 2] = b;
-    }
-  }
+  applyAdaptiveDocumentFilterToImageData(imgData, filter);
 
   ctx.putImageData(imgData, 0, 0);
   return canvas.toDataURL('image/jpeg', 0.95);

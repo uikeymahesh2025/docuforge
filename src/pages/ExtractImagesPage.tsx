@@ -38,15 +38,27 @@ export const ExtractImagesPage: React.FC = () => {
         const formData = new FormData();
         formData.append('file', new Blob([pdfBytes as unknown as BlobPart], { type: 'application/pdf' }), file.name);
 
-        const resp = await fetch('/api/pdf/extract-images', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (resp.ok) {
-          const b = await resp.blob();
-          if (b.size > 100) {
-            zipBlob = b;
+        const hostName =
+          typeof window !== 'undefined' && window.location.hostname
+            ? window.location.hostname
+            : 'localhost';
+        const endpoints = [
+          '/api/pdf/extract-images',
+          `http://${hostName}:4000/api/pdf/extract-images`,
+          'http://localhost:4000/api/pdf/extract-images',
+        ];
+        for (const url of endpoints) {
+          try {
+            const resp = await fetch(url, { method: 'POST', body: formData });
+            if (resp.ok) {
+              const b = await resp.blob();
+              if (b.size > 100) {
+                zipBlob = b;
+                break;
+              }
+            }
+          } catch {
+            // try next endpoint
           }
         }
       } catch (backendErr) {

@@ -98,6 +98,8 @@ export const PdfUnlockerPage: React.FC = () => {
         canvas.height = Math.floor(viewport.height);
         const ctx = canvas.getContext('2d');
         if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport } as any).promise;
           setPreviewDataUrl(canvas.toDataURL('image/jpeg', 0.85));
         }
@@ -168,6 +170,8 @@ export const PdfUnlockerPage: React.FC = () => {
           const ctx = canvas.getContext('2d');
 
           if (!ctx) continue;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport } as any).promise;
 
           const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
@@ -202,6 +206,8 @@ export const PdfUnlockerPage: React.FC = () => {
         canvas.height = Math.floor(viewport.height);
         const ctx = canvas.getContext('2d');
         if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page1.render({ canvasContext: ctx, viewport } as any).promise;
           setPreviewDataUrl(canvas.toDataURL('image/jpeg', 0.85));
         }

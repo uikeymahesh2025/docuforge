@@ -20,6 +20,7 @@ import { FileUploader } from '../../components/tools/FileUploader';
 import { loadPdfDocument } from '../../pdf/pdfManager';
 import { useToastStore } from '../../stores/useToastStore';
 import { sanitizeFilename, downloadBlob } from '../../utils/downloadHelpers';
+import { applyAdaptiveDocumentFilterToImageData } from '../../utils/imageProcessor';
 
 interface Point {
   x: number;
@@ -316,6 +317,8 @@ export const PerspectiveCropperPage: React.FC = () => {
       destCanvas.height = targetH;
       const ctx = destCanvas.getContext('2d');
       if (!ctx) throw new Error('Could not initialize 2D context');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
 
       // Grid mesh subdivision (16x16 cells) for bilinear / projective warping
       const SUBDIVS = 16;
@@ -406,40 +409,16 @@ export const PerspectiveCropperPage: React.FC = () => {
         }
       }
 
-      // Filter Enhancement Post-Processing
+      // Filter Enhancement Post-Processing (Adaptive illumination so mobile photos never turn black)
       if (filterPreset !== 'original') {
         const imgData = ctx.getImageData(0, 0, targetW, targetH);
-        const data = imgData.data;
-
-        for (let idx = 0; idx < data.length; idx += 4) {
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-          const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-
-          if (filterPreset === 'clean-bw') {
-            // High contrast Otsu-style threshold for sharp printed text
-            const threshold = 135;
-            const val = luminance > threshold ? 255 : 0;
-            data[idx] = val;
-            data[idx + 1] = val;
-            data[idx + 2] = val;
-          } else if (filterPreset === 'grayscale') {
-            data[idx] = luminance;
-            data[idx + 1] = luminance;
-            data[idx + 2] = luminance;
-          } else if (filterPreset === 'magic-color') {
-            // Boost document contrast and whiten paper background
-            const boost = (val: number) => {
-              if (val > 180) return Math.min(255, val * 1.12);
-              if (val < 70) return Math.max(0, val * 0.85);
-              return val;
-            };
-            data[idx] = boost(r);
-            data[idx + 1] = boost(g);
-            data[idx + 2] = boost(b);
-          }
-        }
+        const mappedFilter =
+          filterPreset === 'clean-bw'
+            ? 'bw'
+            : filterPreset === 'magic-color'
+            ? 'magic'
+            : 'grayscale';
+        applyAdaptiveDocumentFilterToImageData(imgData, mappedFilter);
         ctx.putImageData(imgData, 0, 0);
       }
 
@@ -455,6 +434,8 @@ export const PerspectiveCropperPage: React.FC = () => {
         }
         const rotCtx = rotCanvas.getContext('2d');
         if (rotCtx) {
+          rotCtx.fillStyle = '#ffffff';
+          rotCtx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
           rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
           rotCtx.rotate((rotation * Math.PI) / 180);
           rotCtx.drawImage(destCanvas, -targetW / 2, -targetH / 2);

@@ -11,6 +11,7 @@ import {
   ImageReplacement,
 } from '../types';
 import { loadPdfDocument } from './pdfManager';
+import { applyInkSaverToImageData } from '../utils/imageProcessor';
 
 // Color parser utility (hex to pdf-lib rgb [0..1])
 export function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -571,6 +572,8 @@ export async function compressPdf(
       const ctx = canvas.getContext('2d');
 
       if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport, renderInteractiveForms: true } as any).promise;
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         const embeddedImg = await newDoc.embedJpg(dataUrl);
@@ -678,6 +681,8 @@ export async function pdfToWordDocx(sourceBytes: Uint8Array): Promise<Blob> {
       canvas.height = Math.floor(viewport.height);
       const ctx = canvas.getContext('2d');
       if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport, renderInteractiveForms: true } as any).promise;
         const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
         const base64Data = dataUrl.split(',')[1];
@@ -1179,24 +1184,44 @@ export async function bakeAnnotationsOnPdf(
     // B. Apply Direct Text Edits
     const pageEdits = directTextMap.get(pageNum) || [];
     for (const edit of pageEdits) {
-      const bgRgb = hexToRgb(edit.backgroundColor || '#ffffff');
-      // Calibrate whiteout mask: expand vertically so Hindi top Shirorekha and bottom matras are cleanly covered
+      // Calibrate mask: expand vertically so Hindi top Shirorekha and bottom matras are cleanly covered
       const maskY = pageH - edit.y - edit.height - 2.5;
-
       const approxW = Math.max(
         edit.width + 3,
         (edit.newText?.length || 0) * (edit.fontSize || 12) * 0.65 + 6
       );
+      const maskW = Math.max(approxW, 8);
+      const maskH = edit.height + 5;
 
-      // Draw background mask rectangle precisely covering original text
-      page.drawRectangle({
-        x: edit.x - 1.5,
-        y: maskY,
-        width: Math.max(approxW, 8),
-        height: edit.height + 5,
-        color: rgb(bgRgb.r, bgRgb.g, bgRgb.b),
-        opacity: 1,
-      });
+      if (edit.backgroundColor !== 'transparent') {
+        let drewPatch = false;
+        if (edit.backgroundPatchDataUrl) {
+          try {
+            const patchImg = await doc.embedPng(edit.backgroundPatchDataUrl);
+            page.drawImage(patchImg, {
+              x: edit.x - 1.5,
+              y: maskY,
+              width: maskW,
+              height: maskH,
+            });
+            drewPatch = true;
+          } catch (patchErr) {
+            console.warn('Failed embedding seamless background patch, falling back to color:', patchErr);
+          }
+        }
+
+        if (!drewPatch) {
+          const bgRgb = hexToRgb(edit.backgroundColor || '#ffffff');
+          page.drawRectangle({
+            x: edit.x - 1.5,
+            y: maskY,
+            width: maskW,
+            height: maskH,
+            color: rgb(bgRgb.r, bgRgb.g, bgRgb.b),
+            opacity: 1,
+          });
+        }
+      }
 
       // Draw replacement text if present
       if (edit.newText && edit.newText.trim()) {
@@ -1647,6 +1672,8 @@ export async function repairPdf(sourceBytes: Uint8Array): Promise<RepairResult> 
       const ctx = canvas.getContext('2d');
 
       if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({
           canvasContext: ctx,
           viewport,
@@ -2037,41 +2064,12 @@ export async function convertPdfToInkSaver(
     const ctx = canvas.getContext('2d');
     if (!ctx) continue;
 
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport } as any).promise;
 
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = imgData.data;
-
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i];
-      const g = d[i + 1];
-      const b = d[i + 2];
-      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-
-      if (options.mode === 'ink-saver') {
-        // Drop light tints and colored fills to pure white (#FFFFFF)
-        if (gray >= threshold) {
-          d[i] = 255;
-          d[i + 1] = 255;
-          d[i + 2] = 255;
-        } else {
-          // Darken text for high contrast readability
-          const boost = Math.max(0, gray - 20);
-          d[i] = boost;
-          d[i + 1] = boost;
-          d[i + 2] = boost;
-        }
-      } else if (options.mode === 'monochrome') {
-        const val = gray >= 150 ? 255 : 0;
-        d[i] = val;
-        d[i + 1] = val;
-        d[i + 2] = val;
-      } else {
-        d[i] = gray;
-        d[i + 1] = gray;
-        d[i + 2] = gray;
-      }
-    }
+    applyInkSaverToImageData(imgData, options.mode, threshold);
 
     ctx.putImageData(imgData, 0, 0);
 

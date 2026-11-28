@@ -102,6 +102,7 @@ export interface DirectTextEdit {
   fontFamily: string;
   color: string;
   backgroundColor: string;
+  backgroundPatchDataUrl?: string;
   scope?: 'word' | 'line' | 'paragraph';
 }
 

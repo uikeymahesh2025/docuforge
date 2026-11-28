@@ -57,10 +57,30 @@ export const SecurityPage: React.FC<SecurityPageProps> = ({ mode }) => {
         formData.append('password', password);
         formData.append('keyLen', '256');
 
-        const resp = await fetch('/api/pdf/protect', {
-          method: 'POST',
-          body: formData,
-        });
+        const hostName =
+          typeof window !== 'undefined' && window.location.hostname
+            ? window.location.hostname
+            : 'localhost';
+        const endpoints = [
+          '/api/pdf/protect',
+          `http://${hostName}:4000/api/pdf/protect`,
+          'http://localhost:4000/api/pdf/protect',
+        ];
+        let resp: Response | null = null;
+        for (const url of endpoints) {
+          try {
+            const candidate = await fetch(url, { method: 'POST', body: formData });
+            if (candidate.status !== 404 && candidate.status !== 502 && candidate.status !== 503) {
+              resp = candidate;
+              break;
+            }
+          } catch {
+            // try next endpoint
+          }
+        }
+        if (!resp) {
+          throw new Error('Security backend server is unreachable. Start the backend server on port 4000.');
+        }
 
         if (!resp.ok) {
           const errData = await resp.json().catch(() => ({ error: 'Encryption failed' }));
@@ -92,10 +112,30 @@ export const SecurityPage: React.FC<SecurityPageProps> = ({ mode }) => {
         formData.append('file', new Blob([pdfBytes as unknown as BlobPart], { type: 'application/pdf' }), file.name);
         formData.append('password', password);
 
-        const resp = await fetch('/api/pdf/unlock', {
-          method: 'POST',
-          body: formData,
-        });
+        const hostName =
+          typeof window !== 'undefined' && window.location.hostname
+            ? window.location.hostname
+            : 'localhost';
+        const endpoints = [
+          '/api/pdf/unlock',
+          `http://${hostName}:4000/api/pdf/unlock`,
+          'http://localhost:4000/api/pdf/unlock',
+        ];
+        let resp: Response | null = null;
+        for (const url of endpoints) {
+          try {
+            const candidate = await fetch(url, { method: 'POST', body: formData });
+            if (candidate.status !== 404 && candidate.status !== 502 && candidate.status !== 503) {
+              resp = candidate;
+              break;
+            }
+          } catch {
+            // try next endpoint
+          }
+        }
+        if (!resp) {
+          throw new Error('Security backend server is unreachable. Start the backend server on port 4000.');
+        }
 
         if (resp.status === 401) {
           throw new Error('Incorrect password. Please verify the document password and try again.');

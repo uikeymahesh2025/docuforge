@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
   Check,
   X,
@@ -113,6 +113,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
     fontSize: number;
     color: string;
     backgroundColor: string;
+    backgroundPatchDataUrl?: string;
+    useAutoPatch?: boolean;
     x: number;
     y: number;
     width: number;
@@ -162,6 +164,139 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
     return getWordClusters(extractedPageTextItems);
   }, [extractedPageTextItems, directTextScope]);
 
+  // Sample local background color, text color, and seamless Coons-patch background from rendered PDF canvas
+  const sampleTextRegionStyle = useCallback(
+    (
+      ptX: number,
+      ptY: number,
+      ptW: number,
+      ptH: number
+    ): { bgColor: string; textColor: string; patchDataUrl?: string } => {
+      const canvas = pdfCanvasRef.current;
+      if (!canvas || pageDims.width <= 0 || pageDims.height <= 0) {
+        return { bgColor: '#ffffff', textColor: '#000000' };
+      }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return { bgColor: '#ffffff', textColor: '#000000' };
+
+      const unscaledW = pageDims.width / scale;
+      const unscaledH = pageDims.height / scale;
+      const pxPerPtX = canvas.width / unscaledW;
+      const pxPerPtY = canvas.height / unscaledH;
+
+      const bx = Math.max(0, Math.round((ptX - 1.5) * pxPerPtX));
+      const by = Math.max(0, Math.round((ptY - 2.5) * pxPerPtY));
+      const bw = Math.max(4, Math.min(canvas.width - bx, Math.round((ptW + 3) * pxPerPtX)));
+      const bh = Math.max(4, Math.min(canvas.height - by, Math.round((ptH + 5) * pxPerPtY)));
+
+      const pad = Math.max(2, Math.round(3 * pxPerPtX));
+      const sx = Math.max(0, bx - pad);
+      const sy = Math.max(0, by - pad);
+      const sw = Math.min(canvas.width - sx, bw + pad * 2);
+      const sh = Math.min(canvas.height - sy, bh + pad * 2);
+
+      if (sw <= 2 || sh <= 2) return { bgColor: '#ffffff', textColor: '#000000' };
+
+      const imgData = ctx.getImageData(sx, sy, sw, sh);
+      const d = imgData.data;
+      const getPx = (px: number, py: number): [number, number, number] => {
+        const cx = Math.max(0, Math.min(sw - 1, px));
+        const cy = Math.max(0, Math.min(sh - 1, py));
+        const i = (cy * sw + cx) * 4;
+        return [d[i], d[i + 1], d[i + 2]];
+      };
+
+      // Collect border pixels around the text box to find median background color
+      const borderPixels: [number, number, number][] = [];
+      for (let x = 0; x < sw; x += 2) {
+        borderPixels.push(getPx(x, 0), getPx(x, sh - 1));
+      }
+      for (let y = 0; y < sh; y += 2) {
+        borderPixels.push(getPx(0, y), getPx(sw - 1, y));
+      }
+
+      // Sort by luminance and take median (robust against adjacent text strokes touching border)
+      borderPixels.sort(
+        (a, b) =>
+          0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2] - (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2])
+      );
+      const med = borderPixels[Math.floor(borderPixels.length * 0.6)] || [255, 255, 255];
+      const toHex = (r: number, g: number, b: number) =>
+        '#' +
+        [r, g, b]
+          .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+          .join('');
+      const bgColor = toHex(med[0], med[1], med[2]);
+
+      // Find dominant foreground text color (pixel inside box with highest contrast against bg)
+      let bestText: [number, number, number] = [0, 0, 0];
+      let maxDist = -1;
+      for (let y = pad; y < sh - pad; y += 2) {
+        for (let x = pad; x < sw - pad; x += 2) {
+          const [r, g, b] = getPx(x, y);
+          const dist = Math.abs(r - med[0]) + Math.abs(g - med[1]) + Math.abs(b - med[2]);
+          if (dist > maxDist) {
+            maxDist = dist;
+            bestText = [r, g, b];
+          }
+        }
+      }
+      const textColor = maxDist > 45 ? toHex(bestText[0], bestText[1], bestText[2]) : '#000000';
+
+      // Build seamless Coons-patch interpolated background image covering the box
+      const patchW = Math.min(240, Math.max(16, bw));
+      const patchH = Math.min(160, Math.max(12, bh));
+      const patchCanvas = document.createElement('canvas');
+      patchCanvas.width = patchW;
+      patchCanvas.height = patchH;
+      const pCtx = patchCanvas.getContext('2d');
+      let patchDataUrl: string | undefined;
+
+      if (pCtx) {
+        const pImg = pCtx.createImageData(patchW, patchH);
+        const pd = pImg.data;
+        const tl = getPx(0, 0);
+        const tr = getPx(sw - 1, 0);
+        const bl = getPx(0, sh - 1);
+        const br = getPx(sw - 1, sh - 1);
+
+        for (let py = 0; py < patchH; py++) {
+          const v = patchH > 1 ? py / (patchH - 1) : 0;
+          const syBorder = Math.round(v * (sh - 1));
+          const left = getPx(0, syBorder);
+          const right = getPx(sw - 1, syBorder);
+
+          for (let px = 0; px < patchW; px++) {
+            const u = patchW > 1 ? px / (patchW - 1) : 0;
+            const sxBorder = Math.round(u * (sw - 1));
+            const top = getPx(sxBorder, 0);
+            const bot = getPx(sxBorder, sh - 1);
+
+            const idx = (py * patchW + px) * 4;
+            for (let ch = 0; ch < 3; ch++) {
+              const bilinear =
+                (1 - u) * (1 - v) * tl[ch] +
+                u * (1 - v) * tr[ch] +
+                (1 - u) * v * bl[ch] +
+                u * v * br[ch];
+              const coons =
+                (1 - v) * top[ch] + v * bot[ch] + (1 - u) * left[ch] + u * right[ch] - bilinear;
+              // Blend slightly toward median bg to avoid border text bleeding in
+              const blended = coons * 0.72 + med[ch] * 0.28;
+              pd[idx + ch] = Math.max(0, Math.min(255, Math.round(blended)));
+            }
+            pd[idx + 3] = 255;
+          }
+        }
+        pCtx.putImageData(pImg, 0, 0);
+        patchDataUrl = patchCanvas.toDataURL('image/png');
+      }
+
+      return { bgColor, textColor, patchDataUrl };
+    },
+    [pageDims.width, pageDims.height, scale]
+  );
+
   // Open Direct Text Edit dialog for a specific cluster with scope clustering fallback
   const handleOpenEditCluster = (
     cluster: TextClusterInfo,
@@ -185,13 +320,17 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
       wordCl = words[0];
     }
 
+    const sampled = sampleTextRegionStyle(cluster.x, cluster.y, cluster.width, cluster.height);
+
     setEditingModal({
       id: cluster.id,
       originalText: cluster.str,
       newText: cluster.str,
       fontSize: cluster.fontSize,
-      color: '#000000',
-      backgroundColor: '#ffffff',
+      color: sampled.textColor,
+      backgroundColor: sampled.bgColor,
+      backgroundPatchDataUrl: sampled.patchDataUrl,
+      useAutoPatch: true,
       x: cluster.x,
       y: cluster.y,
       width: cluster.width,
@@ -1067,18 +1206,36 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
             );
             return (
               <React.Fragment key={edit.id}>
-                {/* Background Mask to hide original text (calibrated to cleanly cover Devanagari Shirorekha & matras) */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: `${edit.x * scale - 1.5}px`,
-                    top: `${edit.y * scale - 2.5}px`,
-                    width: `${Math.max(edit.width + 3, dynamicTextWidth + 4) * scale}px`,
-                    height: `${edit.height * scale + 5}px`,
-                    backgroundColor: edit.backgroundColor || '#ffffff',
-                    zIndex: 15,
-                  }}
-                />
+                {/* Seamless Background Mask to hide original text (auto-matched patch or solid color; skipped if transparent) */}
+                {edit.backgroundColor !== 'transparent' &&
+                  (edit.backgroundPatchDataUrl ? (
+                    <img
+                      src={edit.backgroundPatchDataUrl}
+                      alt=""
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: `${edit.x * scale - 1.5}px`,
+                        top: `${edit.y * scale - 2.5}px`,
+                        width: `${Math.max(edit.width + 3, dynamicTextWidth + 4) * scale}px`,
+                        height: `${edit.height * scale + 5}px`,
+                        zIndex: 15,
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: `${edit.x * scale - 1.5}px`,
+                        top: `${edit.y * scale - 2.5}px`,
+                        width: `${Math.max(edit.width + 3, dynamicTextWidth + 4) * scale}px`,
+                        height: `${edit.height * scale + 5}px`,
+                        backgroundColor: edit.backgroundColor || '#ffffff',
+                        zIndex: 15,
+                      }}
+                    />
+                  ))}
                 {/* Replacement Text */}
                 <div
                   onClick={(e) => {
@@ -1110,6 +1267,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                         fontSize: edit.fontSize,
                         color: edit.color,
                         backgroundColor: edit.backgroundColor,
+                        backgroundPatchDataUrl: edit.backgroundPatchDataUrl,
+                        useAutoPatch: Boolean(edit.backgroundPatchDataUrl),
                         x: edit.x,
                         y: edit.y,
                         width: edit.width,
@@ -1540,19 +1699,29 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                   disabled={!editingModal.wordCluster}
                   onClick={() => {
                     if (editingModal.wordCluster && editingModal.scope !== 'word') {
+                      const cl = editingModal.wordCluster;
+                      const sampled = editingModal.useAutoPatch
+                        ? sampleTextRegionStyle(cl.x, cl.y, cl.width, cl.height)
+                        : null;
                       setEditingModal({
                         ...editingModal,
                         scope: 'word',
-                        originalText: editingModal.wordCluster.str,
+                        originalText: cl.str,
                         newText:
                           editingModal.newText === editingModal.originalText
-                            ? editingModal.wordCluster.str
+                            ? cl.str
                             : editingModal.newText,
-                        x: editingModal.wordCluster.x,
-                        y: editingModal.wordCluster.y,
-                        width: editingModal.wordCluster.width,
-                        height: editingModal.wordCluster.height,
-                        fontSize: editingModal.wordCluster.fontSize,
+                        x: cl.x,
+                        y: cl.y,
+                        width: cl.width,
+                        height: cl.height,
+                        fontSize: cl.fontSize,
+                        ...(sampled
+                          ? {
+                              backgroundColor: sampled.bgColor,
+                              backgroundPatchDataUrl: sampled.patchDataUrl,
+                            }
+                          : {}),
                       });
                     }
                   }}
@@ -1569,19 +1738,29 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                   disabled={!editingModal.lineCluster}
                   onClick={() => {
                     if (editingModal.lineCluster && editingModal.scope !== 'line') {
+                      const cl = editingModal.lineCluster;
+                      const sampled = editingModal.useAutoPatch
+                        ? sampleTextRegionStyle(cl.x, cl.y, cl.width, cl.height)
+                        : null;
                       setEditingModal({
                         ...editingModal,
                         scope: 'line',
-                        originalText: editingModal.lineCluster.str,
+                        originalText: cl.str,
                         newText:
                           editingModal.newText === editingModal.originalText
-                            ? editingModal.lineCluster.str
+                            ? cl.str
                             : editingModal.newText,
-                        x: editingModal.lineCluster.x,
-                        y: editingModal.lineCluster.y,
-                        width: editingModal.lineCluster.width,
-                        height: editingModal.lineCluster.height,
-                        fontSize: editingModal.lineCluster.fontSize,
+                        x: cl.x,
+                        y: cl.y,
+                        width: cl.width,
+                        height: cl.height,
+                        fontSize: cl.fontSize,
+                        ...(sampled
+                          ? {
+                              backgroundColor: sampled.bgColor,
+                              backgroundPatchDataUrl: sampled.patchDataUrl,
+                            }
+                          : {}),
                       });
                     }
                   }}
@@ -1598,19 +1777,29 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                   disabled={!editingModal.paragraphCluster}
                   onClick={() => {
                     if (editingModal.paragraphCluster && editingModal.scope !== 'paragraph') {
+                      const cl = editingModal.paragraphCluster;
+                      const sampled = editingModal.useAutoPatch
+                        ? sampleTextRegionStyle(cl.x, cl.y, cl.width, cl.height)
+                        : null;
                       setEditingModal({
                         ...editingModal,
                         scope: 'paragraph',
-                        originalText: editingModal.paragraphCluster.str,
+                        originalText: cl.str,
                         newText:
                           editingModal.newText === editingModal.originalText
-                            ? editingModal.paragraphCluster.str
+                            ? cl.str
                             : editingModal.newText,
-                        x: editingModal.paragraphCluster.x,
-                        y: editingModal.paragraphCluster.y,
-                        width: editingModal.paragraphCluster.width,
-                        height: editingModal.paragraphCluster.height,
-                        fontSize: editingModal.paragraphCluster.fontSize,
+                        x: cl.x,
+                        y: cl.y,
+                        width: cl.width,
+                        height: cl.height,
+                        fontSize: cl.fontSize,
+                        ...(sampled
+                          ? {
+                              backgroundColor: sampled.bgColor,
+                              backgroundPatchDataUrl: sampled.patchDataUrl,
+                            }
+                          : {}),
                       });
                     }
                   }}
@@ -1685,20 +1874,70 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
 
             <div>
               <label className="text-[11px] font-medium text-zinc-400 mb-1 block">
-                Background Mask Color (Covers original text):
+                Background Blending (Covers original text seamlessly):
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const sampled = sampleTextRegionStyle(
+                      editingModal.x,
+                      editingModal.y,
+                      editingModal.width,
+                      editingModal.height
+                    );
+                    setEditingModal({
+                      ...editingModal,
+                      backgroundColor: sampled.bgColor,
+                      backgroundPatchDataUrl: sampled.patchDataUrl,
+                      useAutoPatch: true,
+                    });
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition ${
+                    editingModal.useAutoPatch
+                      ? 'border-brand-gold bg-brand-gold/15 text-brand-gold font-semibold'
+                      : 'border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <span>✨ Auto Match</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingModal({
+                      ...editingModal,
+                      backgroundColor: 'transparent',
+                      backgroundPatchDataUrl: undefined,
+                      useAutoPatch: false,
+                    })
+                  }
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition ${
+                    editingModal.backgroundColor === 'transparent'
+                      ? 'border-brand-gold bg-white/10 text-white font-semibold'
+                      : 'border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <span>Transparent</span>
+                </button>
                 {[
                   { color: '#ffffff', label: 'White' },
-                  { color: '#f4f4f5', label: 'Light Gray' },
+                  { color: '#f4f4f5', label: 'Gray' },
                   { color: '#fef08a', label: 'Yellow' },
                   { color: '#09090c', label: 'Dark' },
                 ].map((item) => (
                   <button
                     key={item.color}
                     type="button"
-                    onClick={() => setEditingModal({ ...editingModal, backgroundColor: item.color })}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition ${
+                    onClick={() =>
+                      setEditingModal({
+                        ...editingModal,
+                        backgroundColor: item.color,
+                        backgroundPatchDataUrl: undefined,
+                        useAutoPatch: false,
+                      })
+                    }
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] transition ${
+                      !editingModal.useAutoPatch &&
                       editingModal.backgroundColor.toLowerCase() === item.color
                         ? 'border-brand-gold bg-white/10 text-white font-semibold'
                         : 'border-white/10 text-zinc-400 hover:text-white'
@@ -1713,8 +1952,19 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                 ))}
                 <input
                   type="color"
-                  value={editingModal.backgroundColor}
-                  onChange={(e) => setEditingModal({ ...editingModal, backgroundColor: e.target.value })}
+                  value={
+                    editingModal.backgroundColor === 'transparent'
+                      ? '#ffffff'
+                      : editingModal.backgroundColor
+                  }
+                  onChange={(e) =>
+                    setEditingModal({
+                      ...editingModal,
+                      backgroundColor: e.target.value,
+                      backgroundPatchDataUrl: undefined,
+                      useAutoPatch: false,
+                    })
+                  }
                   className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-white/10"
                   title="Custom Mask Color"
                 />
@@ -1769,6 +2019,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                       fontFamily: "'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', Helvetica, Arial, sans-serif",
                       color: editingModal.color,
                       backgroundColor: editingModal.backgroundColor,
+                      backgroundPatchDataUrl: editingModal.useAutoPatch
+                        ? editingModal.backgroundPatchDataUrl
+                        : undefined,
                       scope: editingModal.scope,
                     });
                     setEditingModal(null);
