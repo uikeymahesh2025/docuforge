@@ -980,6 +980,9 @@ async function renderUnicodeTextToPdfImage(
   const color = edit.color || '#000000';
   const fontFamily =
     edit.fontFamily || "'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', sans-serif";
+  const fontWeight = edit.fontWeight === 'bold' ? 'bold ' : '';
+  const fontStyle = edit.fontStyle === 'italic' ? 'italic ' : '';
+  const fontSpec = `${fontStyle}${fontWeight}${fontSize * 4}px ${fontFamily}`;
 
   // Ensure Noto Sans Devanagari font is ready before measuring or drawing
   if ((document as any).fonts) {
@@ -997,10 +1000,31 @@ async function renderUnicodeTextToPdfImage(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const lines = text.split('\n');
-  const lineHeight = fontSize * 1.25;
+  const rawLines = text.split('\n');
+  const lineHeight = fontSize * 1.15;
 
-  ctx.font = `${fontSize * scaleFactor}px ${fontFamily}`;
+  ctx.font = fontSpec;
+  const wrapWidthPx = edit.scope === 'paragraph' && edit.width > 20 ? edit.width * scaleFactor : Infinity;
+  const lines: string[] = [];
+  for (const rawLine of rawLines) {
+    if (!Number.isFinite(wrapWidthPx) || ctx.measureText(rawLine).width <= wrapWidthPx) {
+      lines.push(rawLine);
+      continue;
+    }
+    const words = rawLine.split(/(\s+)/);
+    let current = '';
+    for (const part of words) {
+      const candidate = current + part;
+      if (current && ctx.measureText(candidate).width > wrapWidthPx) {
+        lines.push(current.trimEnd());
+        current = part.trimStart();
+      } else {
+        current = candidate;
+      }
+    }
+    if (current) lines.push(current);
+  }
+
   let maxLineWidth = 0;
   for (const line of lines) {
     const w = ctx.measureText(line).width;
@@ -1016,7 +1040,7 @@ async function renderUnicodeTextToPdfImage(
   canvas.width = Math.ceil(textWidth * scaleFactor) + padX * 2;
   canvas.height = Math.ceil(textHeight * scaleFactor) + padY * 2;
 
-  ctx.font = `${fontSize * scaleFactor}px ${fontFamily}`;
+  ctx.font = fontSpec;
   ctx.fillStyle = color;
   ctx.textBaseline = 'top';
 
@@ -1127,6 +1151,38 @@ export async function bakeAnnotationsOnPdf(
   const doc = await PDFDocument.load(sourceBytes, { ignoreEncryption: true });
   const helveticaFont = await doc.embedFont(StandardFonts.Helvetica);
   const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const helveticaItalic = await doc.embedFont(StandardFonts.HelveticaOblique);
+  const helveticaBoldItalic = await doc.embedFont(StandardFonts.HelveticaBoldOblique);
+  const timesFont = await doc.embedFont(StandardFonts.TimesRoman);
+  const timesBold = await doc.embedFont(StandardFonts.TimesRomanBold);
+  const timesItalic = await doc.embedFont(StandardFonts.TimesRomanItalic);
+  const timesBoldItalic = await doc.embedFont(StandardFonts.TimesRomanBoldItalic);
+  const courierFont = await doc.embedFont(StandardFonts.Courier);
+  const courierBold = await doc.embedFont(StandardFonts.CourierBold);
+  const courierItalic = await doc.embedFont(StandardFonts.CourierOblique);
+  const courierBoldItalic = await doc.embedFont(StandardFonts.CourierBoldOblique);
+
+  const pickStandardFont = (family?: string, weight?: string, style?: string) => {
+    const fam = (family || '').toLowerCase();
+    const isBold = weight === 'bold';
+    const isItalic = style === 'italic';
+    if (fam.includes('times') || fam.includes('serif') || fam.includes('georgia')) {
+      if (isBold && isItalic) return timesBoldItalic;
+      if (isBold) return timesBold;
+      if (isItalic) return timesItalic;
+      return timesFont;
+    }
+    if (fam.includes('courier') || fam.includes('mono')) {
+      if (isBold && isItalic) return courierBoldItalic;
+      if (isBold) return courierBold;
+      if (isItalic) return courierItalic;
+      return courierFont;
+    }
+    if (isBold && isItalic) return helveticaBoldItalic;
+    if (isBold) return helveticaBold;
+    if (isItalic) return helveticaItalic;
+    return helveticaFont;
+  };
   const totalPages = doc.getPageCount();
 
   // 1. Process Direct Text Edits and Image Replacements per page
@@ -1184,14 +1240,17 @@ export async function bakeAnnotationsOnPdf(
     // B. Apply Direct Text Edits
     const pageEdits = directTextMap.get(pageNum) || [];
     for (const edit of pageEdits) {
-      // Calibrate mask: expand vertically so Hindi top Shirorekha and bottom matras are cleanly covered
-      const maskY = pageH - edit.y - edit.height - 2.5;
-      const approxW = Math.max(
-        edit.width + 3,
-        (edit.newText?.length || 0) * (edit.fontSize || 12) * 0.65 + 6
-      );
+      // Calibrate mask: proportional padding so adjacent lines are not overlapped
+      const maskY = pageH - edit.y - edit.height - 1;
+      const longestLineLen = (edit.newText || '')
+        .split('\n')
+        .reduce((max, l) => Math.max(max, l.length), 0);
+      const approxW =
+        edit.scope === 'paragraph'
+          ? edit.width + 2
+          : Math.max(edit.width + 2, longestLineLen * (edit.fontSize || 12) * 0.56 + 4);
       const maskW = Math.max(approxW, 8);
-      const maskH = edit.height + 5;
+      const maskH = edit.height + 2;
 
       if (edit.backgroundColor !== 'transparent') {
         let drewPatch = false;
@@ -1199,7 +1258,7 @@ export async function bakeAnnotationsOnPdf(
           try {
             const patchImg = await doc.embedPng(edit.backgroundPatchDataUrl);
             page.drawImage(patchImg, {
-              x: edit.x - 1.5,
+              x: edit.x - 1,
               y: maskY,
               width: maskW,
               height: maskH,
@@ -1213,7 +1272,7 @@ export async function bakeAnnotationsOnPdf(
         if (!drewPatch) {
           const bgRgb = hexToRgb(edit.backgroundColor || '#ffffff');
           page.drawRectangle({
-            x: edit.x - 1.5,
+            x: edit.x - 1,
             y: maskY,
             width: maskW,
             height: maskH,
@@ -1226,7 +1285,8 @@ export async function bakeAnnotationsOnPdf(
       // Draw replacement text if present
       if (edit.newText && edit.newText.trim()) {
         const textRgb = hexToRgb(edit.color || '#000000');
-        const textY = pageH - edit.y - (edit.fontSize || 12) * 0.95;
+        const fontSize = edit.fontSize || 12;
+        const textY = pageH - edit.y - fontSize * 0.92;
 
         if (!isWinAnsiSafe(edit.newText)) {
           // Devanagari / Unicode characters require HTML5 canvas rasterization fallback
@@ -1237,14 +1297,38 @@ export async function bakeAnnotationsOnPdf(
           }
         } else {
           try {
-            const lines = edit.newText.split('\n');
-            const lineHeight = (edit.fontSize || 12) * 1.25;
+            const chosenFont = pickStandardFont(edit.fontFamily, edit.fontWeight, edit.fontStyle);
+            const rawLines = edit.newText.split('\n');
+            const lines: string[] = [];
+            if (edit.scope === 'paragraph' && edit.width > 20) {
+              for (const rawLine of rawLines) {
+                if (chosenFont.widthOfTextAtSize(rawLine, fontSize) <= edit.width) {
+                  lines.push(rawLine);
+                  continue;
+                }
+                const parts = rawLine.split(/(\s+)/);
+                let cur = '';
+                for (const p of parts) {
+                  const cand = cur + p;
+                  if (cur && chosenFont.widthOfTextAtSize(cand, fontSize) > edit.width) {
+                    lines.push(cur.trimEnd());
+                    cur = p.trimStart();
+                  } else {
+                    cur = cand;
+                  }
+                }
+                if (cur) lines.push(cur);
+              }
+            } else {
+              lines.push(...rawLines);
+            }
+            const lineHeight = fontSize * 1.15;
             for (let i = 0; i < lines.length; i++) {
               page.drawText(lines[i], {
                 x: edit.x,
                 y: textY - i * lineHeight,
-                size: edit.fontSize || 12,
-                font: helveticaFont,
+                size: fontSize,
+                font: chosenFont,
                 color: rgb(textRgb.r, textRgb.g, textRgb.b),
               });
             }

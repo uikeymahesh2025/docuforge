@@ -98,15 +98,15 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ onClose, isMob
           <div className="flex items-center gap-2">
             <input
               type="number"
-              min="10"
-              max="72"
+              min="8"
+              max="120"
               value={
                 selectedAnnotation && 'fontSize' in selectedAnnotation
                   ? (selectedAnnotation as any).fontSize
                   : fontSize
               }
               onChange={(e) => {
-                const val = parseInt(e.target.value, 10);
+                const val = Math.max(8, Math.min(120, parseInt(e.target.value, 10) || 16));
                 if (selectedAnnotation) {
                   updateAnnotation(selectedAnnotation.id, { fontSize: val } as any);
                 } else {
@@ -116,7 +116,59 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ onClose, isMob
               className="w-16 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-center text-white"
             />
             <span className="text-zinc-500">px</span>
+
+            {selectedAnnotation?.type === 'text' && (
+              <div className="flex items-center gap-1 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = (selectedAnnotation as any).fontWeight === 'bold' ? 'normal' : 'bold';
+                    updateAnnotation(selectedAnnotation.id, { fontWeight: current } as any);
+                  }}
+                  className={`p-1.5 rounded-lg border transition ${
+                    (selectedAnnotation as any).fontWeight === 'bold'
+                      ? 'border-brand-gold bg-brand-gold/15 text-brand-gold'
+                      : 'border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                  title="Bold"
+                >
+                  <Bold className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = (selectedAnnotation as any).fontStyle === 'italic' ? 'normal' : 'italic';
+                    updateAnnotation(selectedAnnotation.id, { fontStyle: current } as any);
+                  }}
+                  className={`p-1.5 rounded-lg border transition ${
+                    (selectedAnnotation as any).fontStyle === 'italic'
+                      ? 'border-brand-gold bg-brand-gold/15 text-brand-gold'
+                      : 'border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                  title="Italic"
+                >
+                  <Italic className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
+
+          {selectedAnnotation?.type === 'text' && (
+            <select
+              value={(selectedAnnotation as any).fontFamily || 'Helvetica, Arial, sans-serif'}
+              onChange={(e) =>
+                updateAnnotation(selectedAnnotation.id, { fontFamily: e.target.value } as any)
+              }
+              className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-brand-gold"
+            >
+              <option value="Helvetica, Arial, sans-serif">Sans (Helvetica / Arial)</option>
+              <option value="Times New Roman, Georgia, serif">Serif (Times New Roman)</option>
+              <option value="Courier New, monospace">Mono (Courier New)</option>
+              <option value="'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', Helvetica, Arial, sans-serif">
+                Hindi / Devanagari
+              </option>
+            </select>
+          )}
         </div>
       )}
 

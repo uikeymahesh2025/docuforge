@@ -55,6 +55,8 @@ export interface TextClusterInfo {
   height: number;
   fontSize: number;
   fontName: string;
+  fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
   wordCluster?: TextClusterInfo;
   lineCluster?: TextClusterInfo;
   paragraphCluster?: TextClusterInfo;
@@ -69,6 +71,8 @@ export interface ExtractedTextItem {
   height: number;
   fontSize: number;
   fontName: string;
+  fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
   wordCluster?: TextClusterInfo;
   lineCluster?: TextClusterInfo;
   paragraphCluster?: TextClusterInfo;
@@ -100,6 +104,8 @@ export interface DirectTextEdit {
   height: number;
   fontSize: number;
   fontFamily: string;
+  fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
   color: string;
   backgroundColor: string;
   backgroundPatchDataUrl?: string;

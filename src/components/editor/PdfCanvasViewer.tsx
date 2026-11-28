@@ -111,6 +111,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
     originalText: string;
     newText: string;
     fontSize: number;
+    fontFamily: string;
+    fontWeight: 'normal' | 'bold';
+    fontStyle: 'normal' | 'italic';
     color: string;
     backgroundColor: string;
     backgroundPatchDataUrl?: string;
@@ -326,7 +329,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
       id: cluster.id,
       originalText: cluster.str,
       newText: cluster.str,
-      fontSize: cluster.fontSize,
+      fontSize: Math.round((cluster.fontSize || 12) * 10) / 10,
+      fontFamily: cluster.fontName || 'Helvetica, Arial, sans-serif',
+      fontWeight: cluster.fontWeight || 'normal',
+      fontStyle: cluster.fontStyle || 'normal',
       color: sampled.textColor,
       backgroundColor: sampled.bgColor,
       backgroundPatchDataUrl: sampled.patchDataUrl,
@@ -1199,11 +1205,19 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
           .filter((e) => e.pageNumber === currentPage)
           .map((edit) => {
             const isToolActive = activeTool === 'direct-text';
-            const approxCharWidth = (edit.fontSize || 12) * 0.65;
-            const dynamicTextWidth = Math.max(
-              edit.width,
-              (edit.newText || '').length * approxCharWidth
-            );
+            const isParagraph = edit.scope === 'paragraph';
+            const approxCharWidth = (edit.fontSize || 12) * 0.56;
+            const longestLineLen = (edit.newText || '')
+              .split('\n')
+              .reduce((max, l) => Math.max(max, l.length), 0);
+            const dynamicTextWidth = isParagraph
+              ? edit.width
+              : Math.max(edit.width, longestLineLen * approxCharWidth);
+            const maskLeft = (edit.x - 1) * scale;
+            const maskTop = (edit.y - 1) * scale;
+            const maskWidth = Math.max(edit.width + 2, dynamicTextWidth + 2) * scale;
+            const maskHeight = (edit.height + 2) * scale;
+
             return (
               <React.Fragment key={edit.id}>
                 {/* Seamless Background Mask to hide original text (auto-matched patch or solid color; skipped if transparent) */}
@@ -1215,10 +1229,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                       aria-hidden="true"
                       style={{
                         position: 'absolute',
-                        left: `${edit.x * scale - 1.5}px`,
-                        top: `${edit.y * scale - 2.5}px`,
-                        width: `${Math.max(edit.width + 3, dynamicTextWidth + 4) * scale}px`,
-                        height: `${edit.height * scale + 5}px`,
+                        left: `${maskLeft}px`,
+                        top: `${maskTop}px`,
+                        width: `${maskWidth}px`,
+                        height: `${maskHeight}px`,
                         zIndex: 15,
                         pointerEvents: 'none',
                       }}
@@ -1227,10 +1241,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                     <div
                       style={{
                         position: 'absolute',
-                        left: `${edit.x * scale - 1.5}px`,
-                        top: `${edit.y * scale - 2.5}px`,
-                        width: `${Math.max(edit.width + 3, dynamicTextWidth + 4) * scale}px`,
-                        height: `${edit.height * scale + 5}px`,
+                        left: `${maskLeft}px`,
+                        top: `${maskTop}px`,
+                        width: `${maskWidth}px`,
+                        height: `${maskHeight}px`,
                         backgroundColor: edit.backgroundColor || '#ffffff',
                         zIndex: 15,
                       }}
@@ -1265,6 +1279,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                         originalText: edit.originalText,
                         newText: edit.newText,
                         fontSize: edit.fontSize,
+                        fontFamily: edit.fontFamily || 'Helvetica, Arial, sans-serif',
+                        fontWeight: edit.fontWeight || 'normal',
+                        fontStyle: edit.fontStyle || 'normal',
                         color: edit.color,
                         backgroundColor: edit.backgroundColor,
                         backgroundPatchDataUrl: edit.backgroundPatchDataUrl,
@@ -1286,16 +1303,17 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                     left: `${edit.x * scale}px`,
                     top: `${edit.y * scale}px`,
                     minWidth: `${edit.width * scale}px`,
-                    width: 'max-content',
+                    width: isParagraph ? `${Math.max(edit.width, 40) * scale}px` : 'max-content',
                     minHeight: `${edit.height * scale}px`,
                     fontSize: `${edit.fontSize * scale}px`,
                     color: edit.color,
-                    fontFamily:
-                      edit.fontFamily ||
-                      "'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', Helvetica, Arial, sans-serif",
+                    fontFamily: edit.fontFamily || 'Helvetica, Arial, sans-serif',
+                    fontWeight: edit.fontWeight || 'normal',
+                    fontStyle: edit.fontStyle || 'normal',
                     zIndex: 16,
-                    lineHeight: 1.25,
-                    whiteSpace: 'pre',
+                    lineHeight: 1.15,
+                    whiteSpace: isParagraph ? 'pre-wrap' : 'pre',
+                    wordBreak: isParagraph ? 'break-word' : 'normal',
                     letterSpacing: 'normal',
                     wordSpacing: 'normal',
                   }}
@@ -1715,7 +1733,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                         y: cl.y,
                         width: cl.width,
                         height: cl.height,
-                        fontSize: cl.fontSize,
+                        fontSize: Math.round((cl.fontSize || 12) * 10) / 10,
+                        fontFamily: cl.fontName || editingModal.fontFamily,
+                        fontWeight: cl.fontWeight || 'normal',
+                        fontStyle: cl.fontStyle || 'normal',
                         ...(sampled
                           ? {
                               backgroundColor: sampled.bgColor,
@@ -1754,7 +1775,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                         y: cl.y,
                         width: cl.width,
                         height: cl.height,
-                        fontSize: cl.fontSize,
+                        fontSize: Math.round((cl.fontSize || 12) * 10) / 10,
+                        fontFamily: cl.fontName || editingModal.fontFamily,
+                        fontWeight: cl.fontWeight || 'normal',
+                        fontStyle: cl.fontStyle || 'normal',
                         ...(sampled
                           ? {
                               backgroundColor: sampled.bgColor,
@@ -1793,7 +1817,10 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                         y: cl.y,
                         width: cl.width,
                         height: cl.height,
-                        fontSize: cl.fontSize,
+                        fontSize: Math.round((cl.fontSize || 12) * 10) / 10,
+                        fontFamily: cl.fontName || editingModal.fontFamily,
+                        fontWeight: cl.fontWeight || 'normal',
+                        fontStyle: cl.fontStyle || 'normal',
                         ...(sampled
                           ? {
                               backgroundColor: sampled.bgColor,
@@ -1832,26 +1859,107 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                 rows={editingModal.scope === 'paragraph' ? 6 : 3}
                 value={editingModal.newText}
                 onChange={(e) => setEditingModal({ ...editingModal, newText: e.target.value })}
-                style={{ fontFamily: "'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', sans-serif" }}
+                style={{
+                  fontFamily: editingModal.fontFamily,
+                  fontWeight: editingModal.fontWeight,
+                  fontStyle: editingModal.fontStyle,
+                }}
                 className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand-gold resize-y min-h-[70px]"
                 placeholder="Type replacement text..."
                 autoFocus
               />
             </div>
 
-            {/* Formatting: Font Size, Text Color, Background Color */}
+            {/* Font Family & Bold / Italic / Normal Controls */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="text-[11px] font-medium text-zinc-400 mb-1 block">Font Family:</label>
+                <select
+                  value={editingModal.fontFamily}
+                  onChange={(e) => setEditingModal({ ...editingModal, fontFamily: e.target.value })}
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-brand-gold"
+                >
+                  <option value="Helvetica, Arial, sans-serif">Sans (Helvetica / Arial)</option>
+                  <option value="Times New Roman, Georgia, serif">Serif (Times New Roman)</option>
+                  <option value="Courier New, monospace">Mono (Courier New)</option>
+                  <option value="'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', Helvetica, Arial, sans-serif">
+                    Hindi / Devanagari (Noto Sans)
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-medium text-zinc-400 mb-1 block">Font Style:</label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingModal({
+                        ...editingModal,
+                        fontWeight: 'normal',
+                        fontStyle: 'normal',
+                      })
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs transition ${
+                      editingModal.fontWeight === 'normal' && editingModal.fontStyle === 'normal'
+                        ? 'border-brand-gold bg-brand-gold/15 text-brand-gold font-semibold'
+                        : 'border-white/10 text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    Normal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingModal({
+                        ...editingModal,
+                        fontWeight: editingModal.fontWeight === 'bold' ? 'normal' : 'bold',
+                      })
+                    }
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition ${
+                      editingModal.fontWeight === 'bold'
+                        ? 'border-brand-gold bg-brand-gold/15 text-brand-gold'
+                        : 'border-white/10 text-zinc-400 hover:text-white'
+                    }`}
+                    title="Bold"
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingModal({
+                        ...editingModal,
+                        fontStyle: editingModal.fontStyle === 'italic' ? 'normal' : 'italic',
+                      })
+                    }
+                    className={`px-3 py-1.5 rounded-lg border text-xs italic font-serif transition ${
+                      editingModal.fontStyle === 'italic'
+                        ? 'border-brand-gold bg-brand-gold/15 text-brand-gold'
+                        : 'border-white/10 text-zinc-400 hover:text-white'
+                    }`}
+                    title="Italic"
+                  >
+                    I
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Formatting: Font Size, Text Color */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div>
                 <label className="text-[11px] font-medium text-zinc-400 mb-1 block">Font Size (pt):</label>
                 <input
                   type="number"
                   min={6}
-                  max={72}
-                  value={Math.round(editingModal.fontSize)}
+                  max={120}
+                  step={0.5}
+                  value={editingModal.fontSize}
                   onChange={(e) =>
                     setEditingModal({
                       ...editingModal,
-                      fontSize: Number(e.target.value) || 12,
+                      fontSize: Math.max(6, Math.min(120, Number(e.target.value) || 12)),
                     })
                   }
                   className="w-full px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-brand-gold"
@@ -2001,11 +2109,14 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                   type="button"
                   onClick={() => {
                     const sanitized = (editingModal.newText || '').normalize('NFC');
-                    const approxCharWidth = (editingModal.fontSize || 12) * 0.65;
-                    const calculatedWidth = Math.max(
-                      editingModal.width,
-                      sanitized.length * approxCharWidth
-                    );
+                    const approxCharWidth = (editingModal.fontSize || 12) * 0.56;
+                    const longestLine = sanitized
+                      .split('\n')
+                      .reduce((max, l) => Math.max(max, l.length), 0);
+                    const calculatedWidth =
+                      editingModal.scope === 'paragraph'
+                        ? editingModal.width
+                        : Math.max(editingModal.width, longestLine * approxCharWidth);
                     addDirectTextEdit({
                       id: editingModal.id,
                       pageNumber: currentPage,
@@ -2016,7 +2127,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({ onSelectAnnota
                       width: calculatedWidth,
                       height: editingModal.height,
                       fontSize: editingModal.fontSize,
-                      fontFamily: "'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', Helvetica, Arial, sans-serif",
+                      fontFamily: editingModal.fontFamily || 'Helvetica, Arial, sans-serif',
+                      fontWeight: editingModal.fontWeight || 'normal',
+                      fontStyle: editingModal.fontStyle || 'normal',
                       color: editingModal.color,
                       backgroundColor: editingModal.backgroundColor,
                       backgroundPatchDataUrl: editingModal.useAutoPatch

@@ -580,8 +580,23 @@ export function clusterPageTextItems(
     const lineMinY = Math.min(...line.items.map((i) => i.y));
     const lineMaxX = Math.max(...line.items.map((i) => i.x + i.width));
     const lineMaxY = Math.max(...line.items.map((i) => i.y + i.height));
-    const lineMaxFontSize = Math.max(...line.items.map((i) => i.fontSize));
-    const lineFontName = line.items[0]?.fontName || 'Helvetica';
+    // Pick dominant fontSize weighted by text length (prevents superscripts from skewing line size)
+    const sizeWeights = new Map<number, number>();
+    for (const it of line.items) {
+      const rounded = Math.round(it.fontSize * 10) / 10;
+      sizeWeights.set(rounded, (sizeWeights.get(rounded) || 0) + (it.str?.trim().length || 1));
+    }
+    let lineFontSize = line.items[0]?.fontSize || 12;
+    let bestWeight = -1;
+    for (const [sz, wt] of sizeWeights.entries()) {
+      if (wt > bestWeight) {
+        bestWeight = wt;
+        lineFontSize = sz;
+      }
+    }
+    const lineFontName = line.items[0]?.fontName || 'Helvetica, Arial, sans-serif';
+    const lineFontWeight = line.items.some((i) => i.fontWeight === 'bold') ? 'bold' : 'normal';
+    const lineFontStyle = line.items.some((i) => i.fontStyle === 'italic') ? 'italic' : 'normal';
 
     const wordsStrings = wordsInLine.map((wGroup) =>
       normalizeDevanagariText(wGroup.map((s) => s.str).join(''))
@@ -594,9 +609,11 @@ export function clusterPageTextItems(
       x: lineMinX,
       y: lineMinY,
       width: Math.max(lineMaxX - lineMinX, 10),
-      height: Math.max(lineMaxY - lineMinY, lineMaxFontSize * 1.15),
-      fontSize: lineMaxFontSize,
+      height: Math.max(lineMaxY - lineMinY, lineFontSize * 1.15),
+      fontSize: lineFontSize,
       fontName: lineFontName,
+      fontWeight: lineFontWeight,
+      fontStyle: lineFontStyle,
     };
 
     const words: import('../types').TextClusterInfo[] = [];
@@ -607,8 +624,10 @@ export function clusterPageTextItems(
       const wordMinY = Math.min(...wGroup.map((i) => i.y));
       const wordMaxX = Math.max(...wGroup.map((i) => i.x + i.width));
       const wordMaxY = Math.max(...wGroup.map((i) => i.y + i.height));
-      const wordFontSize = Math.max(...wGroup.map((i) => i.fontSize));
+      const wordFontSize = Math.round((wGroup[0]?.fontSize || lineFontSize) * 10) / 10;
       const wordFontName = wGroup[0]?.fontName || lineFontName;
+      const wordFontWeight = wGroup.some((i) => i.fontWeight === 'bold') ? 'bold' : 'normal';
+      const wordFontStyle = wGroup.some((i) => i.fontStyle === 'italic') ? 'italic' : 'normal';
 
       const combinedRaw = wGroup.map((i) => i.str).join('');
       const normalizedWordStr = normalizeDevanagariText(combinedRaw);
@@ -622,6 +641,8 @@ export function clusterPageTextItems(
         height: Math.max(wordMaxY - wordMinY, wordFontSize * 1.15),
         fontSize: wordFontSize,
         fontName: wordFontName,
+        fontWeight: wordFontWeight,
+        fontStyle: wordFontStyle,
         lineCluster,
       };
 
@@ -699,8 +720,10 @@ export function clusterPageTextItems(
     const paraMinY = Math.min(...paraLines.map((l) => l.lineCluster.y));
     const paraMaxX = Math.max(...paraLines.map((l) => l.lineCluster.x + l.lineCluster.width));
     const paraMaxY = Math.max(...paraLines.map((l) => l.lineCluster.y + l.lineCluster.height));
-    const paraMaxFontSize = Math.max(...paraLines.map((l) => l.lineCluster.fontSize));
-    const paraFontName = paraLines[0]?.lineCluster.fontName || 'Helvetica';
+    const paraFontSize = paraLines[0]?.lineCluster.fontSize || 12;
+    const paraFontName = paraLines[0]?.lineCluster.fontName || 'Helvetica, Arial, sans-serif';
+    const paraFontWeight = paraLines[0]?.lineCluster.fontWeight || 'normal';
+    const paraFontStyle = paraLines[0]?.lineCluster.fontStyle || 'normal';
 
     const paraNormalizedStr = paraLines.map((l) => l.lineCluster.str).join('\n');
 
@@ -710,9 +733,11 @@ export function clusterPageTextItems(
       x: paraMinX,
       y: paraMinY,
       width: Math.max(paraMaxX - paraMinX, 10),
-      height: Math.max(paraMaxY - paraMinY, paraMaxFontSize * 1.2),
-      fontSize: paraMaxFontSize,
+      height: Math.max(paraMaxY - paraMinY, paraFontSize * 1.2),
+      fontSize: paraFontSize,
       fontName: paraFontName,
+      fontWeight: paraFontWeight,
+      fontStyle: paraFontStyle,
     };
 
     paragraphClusters.push(paragraphCluster);
@@ -811,16 +836,32 @@ export async function getPageTextItemsWithCoords(
     const tx = item.transform;
     const pdfX = tx[4];
     const pdfY = tx[5];
-    const fontSize = Math.sqrt(tx[0] * tx[0] + tx[1] * tx[1]) || 12;
+    const rawSize = Math.hypot(tx[0], tx[1]) || Math.hypot(tx[2], tx[3]) || item.height || 12;
+    const fontSize = Math.round(rawSize * 10) / 10;
 
     const viewPoint = viewport.convertToViewportPoint(pdfX, pdfY);
     const screenX = Math.round(viewPoint[0]);
-    const screenY = Math.round(viewPoint[1] - fontSize * 0.9);
-    const itemWidth = item.width > 0 ? item.width : Math.max(item.str.length * (fontSize * 0.3), 4);
-    const itemHeight = Math.max(item.height, fontSize * 1.15);
+    const screenY = Math.round(viewPoint[1] - fontSize * 0.88);
+    const itemWidth = item.width > 0 ? item.width : Math.max(item.str.length * (fontSize * 0.35), 4);
+    const itemHeight = Math.max(item.height || 0, fontSize * 1.15);
 
     const hasLeadingSpace = /^\s/.test(item.str);
     const hasTrailingSpace = /\s$/.test(item.str) || Boolean(item.hasEOL);
+
+    const fontStyleObj = (textContent.styles as any)?.[item.fontName];
+    const combinedFontHint = `${item.fontName || ''} ${fontStyleObj?.fontFamily || ''}`.toLowerCase();
+    const isBold = /(bold|black|heavy|semibold|demibold|medi|[-_,]bd\b)/i.test(combinedFontHint);
+    const isItalic = /(italic|oblique|[-_,]it\b)/i.test(combinedFontHint);
+    const hasDevanagari = /[\u0900-\u097F]/.test(item.str || '');
+
+    let resolvedFont = 'Helvetica, Arial, sans-serif';
+    if (hasDevanagari || /(devanagari|mangal|nirmala|kokila|aparajita|krutidev|poppins)/i.test(combinedFontHint)) {
+      resolvedFont = "'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', Helvetica, Arial, sans-serif";
+    } else if (/(times|serif|georgia|cambria|garamond|palatino)/i.test(combinedFontHint)) {
+      resolvedFont = 'Times New Roman, Georgia, serif';
+    } else if (/(courier|mono|consolas|menlo|fira code)/i.test(combinedFontHint)) {
+      resolvedFont = 'Courier New, monospace';
+    }
 
     rawResults.push({
       id: `text-${pageNumber}-${i}`,
@@ -830,21 +871,9 @@ export async function getPageTextItemsWithCoords(
       width: itemWidth,
       height: itemHeight,
       fontSize,
-      fontName: (() => {
-        const fontStyle = (textContent.styles as any)?.[item.fontName];
-        let font = fontStyle?.fontFamily || item.fontName || 'Helvetica';
-        if (/^g_d\d+/i.test(font) || font.length < 3) {
-          const lower = (item.fontName || '').toLowerCase();
-          if (lower.includes('times') || lower.includes('serif') || lower.includes('georgia')) {
-            font = 'Times New Roman, Georgia, serif';
-          } else if (lower.includes('courier') || lower.includes('mono')) {
-            font = 'Courier New, monospace';
-          } else {
-            font = 'Inter, Helvetica, Arial, sans-serif';
-          }
-        }
-        return font;
-      })(),
+      fontName: resolvedFont,
+      fontWeight: isBold ? 'bold' : 'normal',
+      fontStyle: isItalic ? 'italic' : 'normal',
       wordBreakBefore: hasLeadingSpace,
       wordBreakAfter: hasTrailingSpace,
     });
