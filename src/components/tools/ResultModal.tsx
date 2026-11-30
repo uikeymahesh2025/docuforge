@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { downloadBlob, formatBytes, shareFileOrFallback } from '../../utils/downloadHelpers';
 import { useEditorStore } from '../../stores/useEditorStore';
+import { useLocaleStore } from '../../stores/useLocaleStore';
+import { TRANSLATIONS } from '../../i18n/translations';
 
 interface ResultModalProps {
   isOpen: boolean;
@@ -48,6 +50,8 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const navigate = useNavigate();
   const setPdf = useEditorStore((state) => state.setPdf);
+  const locale = useLocaleStore((s) => s.locale);
+  const t = TRANSLATIONS[locale];
 
   // Synchronize fileName state whenever defaultFileName or isOpen changes
   React.useEffect(() => {
@@ -213,7 +217,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
               onClick={handleDownload}
               className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-gold text-black font-bold text-sm hover:brightness-110 shadow-gold-glow transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
             >
-              <Download className="w-4 h-4" /> Download
+              <Download className="w-4 h-4" /> {t.scanner.download}
             </button>
 
             <button
@@ -227,7 +231,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
               title="Share PDF via WhatsApp or Gmail"
             >
               <Share2 className="w-4 h-4" />
-              <span>Share</span>
+              <span>{t.scanner.share}</span>
             </button>
           </div>
 

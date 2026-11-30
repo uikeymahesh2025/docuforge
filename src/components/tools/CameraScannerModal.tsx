@@ -280,6 +280,13 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      let detectedQuad = defaultQuad(canvas.width, canvas.height);
+      try {
+        const capturedImg = await loadImage(dataUrl);
+        detectedQuad = autoDetectDocumentQuad(capturedImg);
+      } catch {
+        // fallback to defaultQuad
+      }
 
       const newPage: ScannedPage = {
         id: Math.random().toString(36).substring(2, 9),
@@ -289,8 +296,8 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
         width: canvas.width,
         height: canvas.height,
         rotation: 0,
-        mode: 'default',
-        quad: defaultQuad(canvas.width, canvas.height),
+        mode: 'perspective',
+        quad: detectedQuad,
       };
 
       setPages((prev) => [...prev, newPage]);

@@ -21,6 +21,12 @@ import { ProcessingModal } from '../components/tools/ProcessingModal';
 import { ResultModal } from '../components/tools/ResultModal';
 import { ImageEditModal } from '../components/tools/ImageEditModal';
 import { CameraScannerModal } from '../components/tools/CameraScannerModal';
+import {
+  PdfPageFormatControls,
+  PdfOutputFormatState,
+  ScannerTrustBadge,
+  toPdfPoints,
+} from '../components/tools/PdfPageFormatControls';
 import { imagesToPdf } from '../pdf/pdfModifier';
 import { useToastStore } from '../stores/useToastStore';
 import {
@@ -41,8 +47,14 @@ interface ScannedItem {
 export const ScanToPdfPage: React.FC = () => {
   const [pages, setPages] = useState<ScannedItem[]>([]);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
-  const [pageSize, setPageSize] = useState<'A4' | 'Letter' | 'Fit'>('A4');
-  const [marginSize, setMarginSize] = useState<'none' | 'small' | 'normal'>('small');
+  const [formatOpts, setFormatOpts] = useState<PdfOutputFormatState>({
+    pageSize: 'A4',
+    marginSize: 'small',
+    qualityPreset: 'high',
+    customUnit: 'mm',
+    customWidth: 210,
+    customHeight: 297,
+  });
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingStatus, setProcessingStatus] = useState('Compiling PDF from scanned pages...');
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
@@ -221,7 +233,11 @@ export const ScanToPdfPage: React.FC = () => {
     setIsProcessing(true);
     setProcessingStatus('Compiling high-resolution PDF document...');
     try {
-      const pdfBytes = await imagesToPdf(pages, pageSize, marginSize);
+      const pdfBytes = await imagesToPdf(pages, formatOpts.pageSize, formatOpts.marginSize, {
+        qualityPreset: formatOpts.qualityPreset,
+        customWidthPt: toPdfPoints(formatOpts.customWidth, formatOpts.customUnit),
+        customHeightPt: toPdfPoints(formatOpts.customHeight, formatOpts.customUnit),
+      });
       setResultBytes(pdfBytes);
       addToast({
         type: 'success',
@@ -253,6 +269,8 @@ export const ScanToPdfPage: React.FC = () => {
           Scan physical documents, notes, receipts, and IDs straight from your camera. Rear-camera priority on mobile, live continuous batch capture, and auto-perspective paper corner detection.
         </p>
       </div>
+
+      <ScannerTrustBadge />
 
       {pages.length === 0 ? (
         <div className="space-y-6">
@@ -360,42 +378,8 @@ export const ScanToPdfPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Layout & Page Size settings */}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-3 rounded-xl bg-[#0C0C12] border border-white/5">
-              <div className="flex items-center gap-2.5">
-                <label className="text-xs font-semibold text-zinc-300">PDF Page Size:</label>
-                {(['A4', 'Letter', 'Fit'] as const).map((ps) => (
-                  <button
-                    key={ps}
-                    onClick={() => setPageSize(ps)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold border transition ${
-                      pageSize === ps
-                        ? 'border-brand-gold bg-amber-500/15 text-white shadow-gold-glow'
-                        : 'border-white/10 text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {ps === 'Fit' ? 'Fit to Image' : ps}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <label className="text-xs font-semibold text-zinc-300">Margin:</label>
-                {(['none', 'small', 'normal'] as const).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setMarginSize(m)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold border capitalize transition ${
-                      marginSize === m
-                        ? 'border-brand-gold bg-amber-500/15 text-white shadow-gold-glow'
-                        : 'border-white/10 text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Layout, Page Format & DPI settings */}
+            <PdfPageFormatControls value={formatOpts} onChange={setFormatOpts} />
 
             {/* Scanned Pages Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">

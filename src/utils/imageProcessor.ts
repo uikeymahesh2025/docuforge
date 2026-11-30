@@ -79,6 +79,79 @@ export async function rotateImage(
 }
 
 /**
+ * Flips an image horizontally or vertically
+ */
+export async function flipImage(
+  dataUrl: string,
+  direction: 'horizontal' | 'vertical'
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  const img = await loadImage(dataUrl);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  if (direction === 'horizontal') {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  } else {
+    ctx.translate(0, h);
+    ctx.scale(1, -1);
+  }
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+
+  const format = dataUrl.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
+  return {
+    dataUrl: canvas.toDataURL(format, 0.95),
+    width: w,
+    height: h,
+  };
+}
+
+/**
+ * Scales & compresses an image according to DPI/quality preset to control final PDF KB size
+ */
+export async function prepareImageForPdf(
+  dataUrl: string,
+  qualityPreset: 'low' | 'medium' | 'high' = 'high'
+): Promise<string> {
+  if (qualityPreset === 'high' && dataUrl.startsWith('data:image/jpeg')) {
+    return dataUrl;
+  }
+
+  const img = await loadImage(dataUrl);
+  const maxSide = qualityPreset === 'low' ? 1100 : qualityPreset === 'medium' ? 1750 : 2600;
+  const jpegQuality = qualityPreset === 'low' ? 0.62 : qualityPreset === 'medium' ? 0.8 : 0.93;
+
+  let outW = img.naturalWidth;
+  let outH = img.naturalHeight;
+  if (outW > maxSide || outH > maxSide) {
+    const ratio = Math.min(maxSide / outW, maxSide / outH);
+    outW = Math.max(1, Math.round(outW * ratio));
+    outH = Math.max(1, Math.round(outH * ratio));
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return dataUrl;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.drawImage(img, 0, 0, outW, outH);
+  return canvas.toDataURL('image/jpeg', jpegQuality);
+}
+
+/**
  * Crops an image to a rectangular area
  */
 export async function cropImage(

@@ -12,12 +12,15 @@ import {
   Maximize2,
   Square,
   FileText,
+  FlipHorizontal2,
+  FlipVertical2,
 } from 'lucide-react';
 import {
   Point,
   QuadPoints,
   CropRect,
   rotateImage,
+  flipImage,
   cropImage,
   autoDetectDocumentQuad,
   defaultQuad,
@@ -91,7 +94,7 @@ export const ImageEditModal: React.FC<ImageEditModalProps> = ({
   const previewImgRef = useRef<HTMLImageElement>(null);
   const [displayScale, setDisplayScale] = useState({ scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0 });
 
-  // Reset when image changes
+  // Reset when image changes and automatically run edge detection for 4-corner handles
   useEffect(() => {
     setCurrentDataUrl(image.dataUrl);
     setCurrentDims({ width: image.width, height: image.height });
@@ -106,6 +109,18 @@ export const ImageEditModal: React.FC<ImageEditModalProps> = ({
     setFineAngle(0);
     setActiveFilter('none');
     setActiveTab('perspective');
+
+    let cancelled = false;
+    loadImage(image.dataUrl)
+      .then((img) => {
+        if (!cancelled) {
+          setQuad(autoDetectDocumentQuad(img));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [image]);
 
   // Update display scale mapping whenever preview image loads or window resizes
@@ -199,6 +214,21 @@ export const ImageEditModal: React.FC<ImageEditModalProps> = ({
       setQuad(defaultQuad(result.width, result.height));
     } catch (err: any) {
       alert('Fine rotation error: ' + err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleFlip = async (direction: 'horizontal' | 'vertical') => {
+    setIsBusy(true);
+    setBusyMessage(`Flipping ${direction}...`);
+    try {
+      const result = await flipImage(currentDataUrl, direction);
+      setCurrentDataUrl(result.dataUrl);
+      setCurrentDims({ width: result.width, height: result.height });
+      setQuad(defaultQuad(result.width, result.height));
+    } catch (err: any) {
+      alert('Flip error: ' + err.message);
     } finally {
       setIsBusy(false);
     }
@@ -508,9 +538,25 @@ export const ImageEditModal: React.FC<ImageEditModalProps> = ({
               <button
                 onClick={() => handleRotateStep(180)}
                 className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 text-xs flex items-center gap-1"
-                title="Flip 180°"
+                title="Rotate 180°"
               >
                 <span>180°</span>
+              </button>
+              <button
+                onClick={() => handleFlip('horizontal')}
+                className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 text-xs flex items-center gap-1"
+                title="Flip Horizontal"
+              >
+                <FlipHorizontal2 className="w-3.5 h-3.5" />
+                <span>Flip H</span>
+              </button>
+              <button
+                onClick={() => handleFlip('vertical')}
+                className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 text-xs flex items-center gap-1"
+                title="Flip Vertical"
+              >
+                <FlipVertical2 className="w-3.5 h-3.5" />
+                <span>Flip V</span>
               </button>
             </div>
           )}
@@ -663,18 +709,19 @@ export const ImageEditModal: React.FC<ImageEditModalProps> = ({
         {/* Fine Angle Slider (when in Rotate mode) */}
         {activeTab === 'rotate' && (
           <div className="px-6 py-2.5 bg-[#121218] border-t border-white/10 flex items-center justify-between gap-4 text-xs text-zinc-300">
-            <span className="text-zinc-400 font-medium">Fine Angle Level:</span>
+            <span className="text-zinc-400 font-medium">Fine Tilt Slider:</span>
             <div className="flex-1 flex items-center gap-3">
-              <span className="font-mono text-zinc-500 w-8 text-right">-45°</span>
+              <span className="font-mono text-zinc-500 w-8 text-right">-15°</span>
               <input
                 type="range"
-                min="-45"
-                max="45"
+                min="-15"
+                max="15"
+                step="0.5"
                 value={fineAngle}
-                onChange={(e) => setFineAngle(parseInt(e.target.value, 10))}
+                onChange={(e) => setFineAngle(parseFloat(e.target.value))}
                 className="flex-1 accent-brand-gold cursor-pointer"
               />
-              <span className="font-mono text-zinc-500 w-8">+45°</span>
+              <span className="font-mono text-zinc-500 w-8">+15°</span>
             </div>
             <span className="font-mono font-bold text-brand-gold w-12 text-center">
               {fineAngle > 0 ? `+${fineAngle}°` : `${fineAngle}°`}

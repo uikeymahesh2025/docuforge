@@ -11,7 +11,7 @@ import {
   ImageReplacement,
 } from '../types';
 import { loadPdfDocument } from './pdfManager';
-import { applyInkSaverToImageData } from '../utils/imageProcessor';
+import { applyInkSaverToImageData, prepareImageForPdf } from '../utils/imageProcessor';
 
 // Color parser utility (hex to pdf-lib rgb [0..1])
 export function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -782,22 +782,33 @@ export async function pdfToWordDocx(sourceBytes: Uint8Array): Promise<Blob> {
   return await Packer.toBlob(doc);
 }
 
-// 12. IMAGE TO PDF (Maintains 1:1 aspect ratio, margins, and vector quality without distortion)
+// 12. IMAGE TO PDF (Supports A4, Letter, Legal, ID Card, Custom mm/in, Fit & DPI/Quality presets)
+export type PdfImagePageSize = 'A4' | 'Letter' | 'Legal' | 'IDCard' | 'Fit' | 'Custom';
+
+export interface ImagesToPdfOptions {
+  customWidthPt?: number;
+  customHeightPt?: number;
+  qualityPreset?: 'low' | 'medium' | 'high';
+}
+
 export async function imagesToPdf(
   imageFiles: { dataUrl: string; width: number; height: number; name: string }[],
-  pageSize: 'A4' | 'Letter' | 'Fit' = 'A4',
-  marginOption: 'none' | 'small' | 'normal' = 'small'
+  pageSize: PdfImagePageSize = 'A4',
+  marginOption: 'none' | 'small' | 'normal' = 'small',
+  options?: ImagesToPdfOptions
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
 
   const margin = marginOption === 'none' ? 0 : marginOption === 'small' ? 18 : 36;
+  const qualityPreset = options?.qualityPreset ?? 'high';
 
   for (const imgItem of imageFiles) {
+    const processedDataUrl = await prepareImageForPdf(imgItem.dataUrl, qualityPreset);
     let embeddedImg: any;
-    if (imgItem.dataUrl.startsWith('data:image/png')) {
-      embeddedImg = await pdfDoc.embedPng(imgItem.dataUrl);
+    if (processedDataUrl.startsWith('data:image/png')) {
+      embeddedImg = await pdfDoc.embedPng(processedDataUrl);
     } else {
-      embeddedImg = await pdfDoc.embedJpg(imgItem.dataUrl);
+      embeddedImg = await pdfDoc.embedJpg(processedDataUrl);
     }
 
     let pageWidth = 595.28;
@@ -806,6 +817,21 @@ export async function imagesToPdf(
     if (pageSize === 'Letter') {
       pageWidth = 612;
       pageHeight = 792;
+    } else if (pageSize === 'Legal') {
+      pageWidth = 612;
+      pageHeight = 1008;
+    } else if (pageSize === 'IDCard') {
+      // Standard CR80 ID card (85.6mm x 53.98mm = 242.65pt x 153.01pt), auto-oriented
+      if (embeddedImg.height > embeddedImg.width) {
+        pageWidth = 153.01;
+        pageHeight = 242.65;
+      } else {
+        pageWidth = 242.65;
+        pageHeight = 153.01;
+      }
+    } else if (pageSize === 'Custom') {
+      pageWidth = Math.max(72, options?.customWidthPt || 595.28);
+      pageHeight = Math.max(72, options?.customHeightPt || 841.89);
     } else if (pageSize === 'Fit') {
       pageWidth = embeddedImg.width + margin * 2;
       pageHeight = embeddedImg.height + margin * 2;
@@ -813,11 +839,12 @@ export async function imagesToPdf(
 
     const page = pdfDoc.addPage([pageWidth, pageHeight]);
 
-    const availableW = pageWidth - margin * 2;
-    const availableH = pageHeight - margin * 2;
+    const effMargin = pageSize === 'IDCard' ? Math.min(margin, 8) : margin;
+    const availableW = Math.max(20, pageWidth - effMargin * 2);
+    const availableH = Math.max(20, pageHeight - effMargin * 2);
 
     // Scale to fit maintaining exact 1:1 aspect ratio
-    const scale = Math.min(availableW / embeddedImg.width, availableH / embeddedImg.height, 1.0);
+    const scale = Math.min(availableW / embeddedImg.width, availableH / embeddedImg.height);
     const renderW = embeddedImg.width * scale;
     const renderH = embeddedImg.height * scale;
     const x = (pageWidth - renderW) / 2;

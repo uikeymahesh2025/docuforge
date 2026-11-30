@@ -91,9 +91,9 @@ export const ContactPage: React.FC = () => {
               <div className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-zinc-400 block">General &amp; Licensing Support</span>
-                  <a href="mailto:support@uikey.ai" className="text-white hover:text-brand-gold transition font-mono">
-                    support@uikey.ai
+                  <span className="text-zinc-400 block">Official Support Email (Uikey Labs)</span>
+                  <a href="mailto:uikeylabs@gmail.com" className="text-white hover:text-brand-gold transition font-mono">
+                    uikeylabs@gmail.com
                   </a>
                 </div>
               </div>

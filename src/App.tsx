@@ -45,6 +45,12 @@ import { TermsPage } from './pages/TermsPage';
 import { RefundPolicyPage } from './pages/RefundPolicyPage';
 import { ContactPage } from './pages/ContactPage';
 import { ProUpgradeModal } from './components/common/ProUpgradeModal';
+import { ToolSeoSection } from './components/tools/ToolSeoSection';
+import {
+  useLocaleStore,
+  getLocaleFromPathname,
+  stripLocalePrefix,
+} from './stores/useLocaleStore';
 
 // Multi-Profession & Wedding Studio Suites
 import { WeddingStudioHubPage } from './pages/wedding/WeddingStudioHubPage';
@@ -67,42 +73,53 @@ import { NUpImpositionPage } from './pages/tools/NUpImpositionPage';
 import { PerspectiveCropperPage } from './pages/tools/PerspectiveCropperPage';
 import { MergeNumberingPage } from './pages/tools/MergeNumberingPage';
 
-// Scroll to top on route change
+// Scroll to top & sync locale + hreflang tags on route change
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const setLocale = useLocaleStore((s) => s.setLocale);
+
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+    const detected = getLocaleFromPathname(pathname);
+    setLocale(detected);
+
+    // Update <link rel="alternate" hreflang="..."> dynamically for current page
+    const clean = stripLocalePrefix(pathname);
+    const base = 'https://pdf.uikeylabs.com';
+    const langs: ('en' | 'es' | 'de' | 'fr' | 'hi')[] = ['en', 'es', 'de', 'fr', 'hi'];
+    langs.forEach((lang) => {
+      const href = lang === 'en' ? `${base}${clean}` : `${base}/${lang}${clean === '/' ? '' : clean}`;
+      const el = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
+      if (el) el.setAttribute('href', href);
+    });
+    const xDef = document.querySelector('link[rel="alternate"][hreflang="x-default"]');
+    if (xDef) xDef.setAttribute('href', `${base}${clean}`);
+  }, [pathname, setLocale]);
+
   return null;
 }
 
-// Layout wrapper conditionally displaying footer
+// Layout wrapper conditionally displaying footer & SEO guide
 function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const isEditor = location.pathname === '/pdf-editor';
+  const cleanPath = stripLocalePrefix(location.pathname);
+  const isEditor = cleanPath === '/pdf-editor';
 
   return (
     <div className="flex flex-col min-h-screen bg-[#09090C]">
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        {children}
+        {!isEditor && <ToolSeoSection />}
+      </main>
       {!isEditor && <Footer />}
     </div>
   );
 }
 
-export const App: React.FC = () => {
-  const initTheme = useThemeStore((state) => state.initTheme);
-
-  useEffect(() => {
-    initTheme();
-  }, [initTheme]);
-
+function AppRoutes() {
   return (
-    <ErrorBoundary>
-      <BrowserRouter>
-        <ScrollToTop />
-        <LayoutWrapper>
-          <Routes>
+    <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/pdf-editor" element={<EditorPage />} />
             <Route path="/merge-pdf" element={<MergePage />} />
@@ -138,6 +155,7 @@ export const App: React.FC = () => {
             <Route path="/extract-images" element={<ExtractImagesPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/refund-policy" element={<RefundPolicyPage />} />
             <Route path="/contact" element={<ContactPage />} />
@@ -182,6 +200,28 @@ export const App: React.FC = () => {
             <Route path="/merge-numbering" element={<MergeNumberingPage />} />
             {/* Fallback route */}
             <Route path="*" element={<Home />} />
+          </Routes>
+  );
+}
+
+export const App: React.FC = () => {
+  const initTheme = useThemeStore((state) => state.initTheme);
+
+  useEffect(() => {
+    initTheme();
+  }, [initTheme]);
+
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ScrollToTop />
+        <LayoutWrapper>
+          <Routes>
+            <Route path="/es/*" element={<AppRoutes />} />
+            <Route path="/de/*" element={<AppRoutes />} />
+            <Route path="/fr/*" element={<AppRoutes />} />
+            <Route path="/hi/*" element={<AppRoutes />} />
+            <Route path="/*" element={<AppRoutes />} />
           </Routes>
         </LayoutWrapper>
         <ToastContainer />

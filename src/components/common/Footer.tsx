@@ -1,8 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Zap, Lock, Heart } from 'lucide-react';
+import { ShieldCheck, Zap, Lock } from 'lucide-react';
+import { useLocaleStore, buildLocalizedPath } from '../../stores/useLocaleStore';
+import { TRANSLATIONS } from '../../i18n/translations';
 
 export const Footer: React.FC = () => {
+  const locale = useLocaleStore((s) => s.locale);
+  const t = TRANSLATIONS[locale];
+  const lp = (path: string) => buildLocalizedPath(path, locale);
+
   return (
     <footer className="bg-[#070709] border-t border-white/10 text-zinc-400 text-xs">
       {/* Value Badges Banner */}
@@ -58,49 +64,49 @@ export const Footer: React.FC = () => {
             </div>
           </div>
           <p className="text-zinc-400 text-xs leading-relaxed max-w-sm">
-            Professional PDF tools built for speed and privacy. Edit, convert, organize, compress, and sign PDF files directly inside your browser with zero server uploads.
+            {t.footer.tagline}
           </p>
           <div className="pt-2 flex items-center gap-2 text-zinc-500 text-[11px]">
-            <span>Crafted for speed & privacy</span>
+            <span>pdf.uikeylabs.com • uikeylabs@gmail.com</span>
           </div>
         </div>
 
         {/* Popular Tools */}
         <div className="space-y-2">
-          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">Top Tools</p>
+          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">{t.footer.topTools}</p>
           <ul className="space-y-1.5 text-zinc-400">
-            <li><Link to="/pdf-editor" className="hover:text-brand-gold transition">PDF Editor</Link></li>
-            <li><Link to="/photo-proofing" className="hover:text-brand-gold transition">Photo Proofing</Link></li>
-            <li><Link to="/merge-pdf" className="hover:text-brand-gold transition">Merge PDF</Link></li>
-            <li><Link to="/split-pdf" className="hover:text-brand-gold transition">Split PDF</Link></li>
-            <li><Link to="/compress-pdf" className="hover:text-brand-gold transition">Compress PDF</Link></li>
-            <li><Link to="/repair-pdf" className="hover:text-brand-gold transition">Repair PDF</Link></li>
-            <li><Link to="/add-watermark" className="hover:text-brand-gold transition">Watermark PDF</Link></li>
+            <li><Link to={lp('/pdf-editor')} className="hover:text-brand-gold transition">PDF Editor</Link></li>
+            <li><Link to={lp('/photo-proofing')} className="hover:text-brand-gold transition">Photo Proofing</Link></li>
+            <li><Link to={lp('/merge-pdf')} className="hover:text-brand-gold transition">Merge PDF</Link></li>
+            <li><Link to={lp('/split-pdf')} className="hover:text-brand-gold transition">Split PDF</Link></li>
+            <li><Link to={lp('/compress-pdf')} className="hover:text-brand-gold transition">Compress PDF</Link></li>
+            <li><Link to={lp('/repair-pdf')} className="hover:text-brand-gold transition">Repair PDF</Link></li>
+            <li><Link to={lp('/add-watermark')} className="hover:text-brand-gold transition">Watermark PDF</Link></li>
           </ul>
         </div>
 
         {/* Conversions */}
         <div className="space-y-2">
-          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">Convert</p>
+          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">{t.footer.convert}</p>
           <ul className="space-y-1.5 text-zinc-400">
-            <li><Link to="/scan-to-pdf" className="hover:text-brand-gold transition">Camera Scanner</Link></li>
-            <li><Link to="/pdf-to-images" className="hover:text-brand-gold transition">PDF to Images</Link></li>
-            <li><Link to="/image-to-pdf" className="hover:text-brand-gold transition">Image to PDF</Link></li>
-            <li><Link to="/pdf-to-word" className="hover:text-brand-gold transition">PDF to Word</Link></li>
-            <li><Link to="/word-to-pdf" className="hover:text-brand-gold transition">Word to PDF</Link></li>
-            <li><Link to="/pdf-to-text" className="hover:text-brand-gold transition">PDF to Text</Link></li>
+            <li><Link to={lp('/scan-to-pdf')} className="hover:text-brand-gold transition">Camera Scanner</Link></li>
+            <li><Link to={lp('/pdf-to-images')} className="hover:text-brand-gold transition">PDF to Images</Link></li>
+            <li><Link to={lp('/image-to-pdf')} className="hover:text-brand-gold transition">Image to PDF</Link></li>
+            <li><Link to={lp('/pdf-to-word')} className="hover:text-brand-gold transition">PDF to Word</Link></li>
+            <li><Link to={lp('/word-to-pdf')} className="hover:text-brand-gold transition">Word to PDF</Link></li>
+            <li><Link to={lp('/pdf-to-text')} className="hover:text-brand-gold transition">PDF to Text</Link></li>
           </ul>
         </div>
 
         {/* Company & Legal */}
         <div className="space-y-2">
-          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">Legal &amp; Trust</p>
+          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">{t.footer.legalTrust}</p>
           <ul className="space-y-1.5 text-zinc-400">
-            <li><Link to="/privacy" className="hover:text-brand-gold transition">Privacy Policy</Link></li>
-            <li><Link to="/terms" className="hover:text-brand-gold transition">Terms of Service</Link></li>
-            <li><Link to="/refund-policy" className="hover:text-brand-gold transition">Refund Policy</Link></li>
-            <li><Link to="/contact" className="hover:text-brand-gold transition">Contact &amp; Support</Link></li>
-            <li><Link to="/about" className="hover:text-brand-gold transition">About UIKEY AI</Link></li>
+            <li><Link to={lp('/about')} className="hover:text-brand-gold transition">{t.footer.aboutUs}</Link></li>
+            <li><Link to={lp('/privacy-policy')} className="hover:text-brand-gold transition">{t.footer.privacyPolicy}</Link></li>
+            <li><Link to={lp('/terms')} className="hover:text-brand-gold transition">{t.footer.terms}</Link></li>
+            <li><Link to={lp('/contact')} className="hover:text-brand-gold transition">{t.footer.contactUs}</Link></li>
+            <li><Link to={lp('/refund-policy')} className="hover:text-brand-gold transition">{t.footer.refundPolicy}</Link></li>
           </ul>
         </div>
       </div>

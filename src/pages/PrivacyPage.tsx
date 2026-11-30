@@ -80,16 +80,64 @@ export const PrivacyPage: React.FC = () => {
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <FileCheck className="w-5 h-5 text-brand-gold" />
-            <span>5. Local Storage Usage</span>
+            <span>5. Camera Permission &amp; Local Storage Usage</span>
           </h2>
           <p className="text-zinc-400">
-            We utilize browser <code className="text-brand-gold">localStorage</code> solely to preserve your interface preferences (such as selected role workspace, dark/light theme, and offline Pro license verification). We never store your actual PDF document bytes permanently in browser storage.
+            When you use the <strong>Document Camera Scanner</strong>, your browser requests camera permission solely to display a live viewfinder and capture document frames locally in your device&apos;s memory. Camera frames are never streamed, recorded, or uploaded to any external server. We also use browser <code className="text-brand-gold">localStorage</code> only to save interface preferences (theme, language, workspace role).
           </p>
         </section>
 
-        <div className="pt-6 border-t border-white/10 text-xs text-zinc-500 flex items-center justify-between">
-          <span>Last updated: 2026. Designed for global compliance (GDPR, CCPA, and Indian DPDP Act).</span>
-          <span className="text-emerald-400 font-semibold">Verified Stateless</span>
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <Eye className="w-5 h-5 text-brand-gold" />
+            <span>6. Google AdSense, Cookies &amp; Advertising</span>
+          </h2>
+          <p className="text-zinc-400">
+            To keep <strong>Uikey PDF (pdf.uikeylabs.com)</strong> free for everyone, we may display advertisements served by <strong>Google AdSense</strong> and its third-party vendors. Google uses cookies (including the DoubleClick DART cookie) to serve ads based on your prior visits to this site or other websites on the Internet.
+          </p>
+          <p className="text-zinc-400">
+            Users may opt out of personalized advertising by visiting{' '}
+            <a
+              href="https://www.google.com/settings/ads"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand-gold underline hover:brightness-110"
+            >
+              Google Ads Settings
+            </a>{' '}
+            or{' '}
+            <a
+              href="https://www.aboutads.info/choices/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand-gold underline hover:brightness-110"
+            >
+              aboutads.info
+            </a>
+            .
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-brand-gold" />
+            <span>7. GDPR (EEA) &amp; CCPA/CPRA (California) Rights</span>
+          </h2>
+          <p className="text-zinc-400">
+            <strong>GDPR Compliance:</strong> If you are located in the European Economic Area (EEA), you have the right to access, rectify, or request deletion of any personal data, as well as the right to withdraw cookie consent at any time. Because Uikey Labs does not store your uploaded PDFs or personal accounts on any server, there is zero stored document data to delete.
+          </p>
+          <p className="text-zinc-400">
+            <strong>CCPA/CPRA Compliance:</strong> California residents have the right to know what personal information is collected and the right to opt out of the &ldquo;sale&rdquo; or &ldquo;sharing&rdquo; of personal information. Uikey Labs does not sell personal data. For any privacy requests, email us at{' '}
+            <a href="mailto:uikeylabs@gmail.com" className="text-brand-gold underline font-mono">
+              uikeylabs@gmail.com
+            </a>
+            .
+          </p>
+        </section>
+
+        <div className="pt-6 border-t border-white/10 text-xs text-zinc-500 flex flex-wrap items-center justify-between gap-2">
+          <span>Last updated: 2026. Operated by Uikey Labs (pdf.uikeylabs.com) — GDPR, CCPA &amp; DPDP Act compliant.</span>
+          <span className="text-emerald-400 font-semibold">Verified 100% Client-Side</span>
         </div>
       </div>
     </div>

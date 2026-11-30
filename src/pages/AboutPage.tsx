@@ -10,21 +10,21 @@ export const AboutPage: React.FC = () => {
           <Sparkles className="w-7 h-7" />
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-3">
-          About <span className="text-brand-gold">UIKEY AI</span>
+          About <span className="text-brand-gold">Uikey Labs</span>
         </h1>
         <p className="text-sm text-zinc-400 max-w-xl mx-auto">
-          "Powerful PDF Tools. Simple. Fast. Private."
+          "Building fast, privacy-first browser PDF &amp; document utilities at pdf.uikeylabs.com."
         </p>
       </div>
 
       <div className="bg-[#121218] border border-white/10 rounded-3xl p-8 sm:p-12 shadow-2xl space-y-8 text-sm leading-relaxed">
         <section className="space-y-3">
-          <h2 className="text-xl font-bold text-white">Our Mission</h2>
+          <h2 className="text-xl font-bold text-white">Our Mission at Uikey Labs</h2>
           <p className="text-zinc-400">
             PDF documents run the modern world—from financial statements and legal agreements to medical reports and educational textbooks. Yet most traditional PDF websites force users into monthly paywalls, require invasive account registrations, or upload private files to mystery servers.
           </p>
           <p className="text-zinc-400">
-            <strong>PDF EDITOR BY UIKEY AI</strong> was created with a straightforward philosophy: professional, fast, and private PDF tools that just work right in your browser, without an account, and without subscriptions.
+            <strong>Uikey PDF (pdf.uikeylabs.com)</strong> by <strong>Uikey Labs</strong> was created with a straightforward philosophy: fast, privacy-first browser PDF and document utilities—including a live CamScanner-style document scanner, PDF editor, converter, and compressor—that run 100% locally in your browser without an account or server uploads.
           </p>
         </section>
 
