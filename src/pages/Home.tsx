@@ -228,24 +228,24 @@ export const Home: React.FC = () => {
               <span>{t.home.quickActions}</span>
             </span>
             {[
-              { label: 'PDF Editor', icon: FileEdit, path: '/pdf-editor' },
-              { label: 'Merge PDF', icon: Combine, path: '/merge-pdf' },
-              { label: 'Sign PDF', icon: FileSignature, path: '/pdf-editor?tool=signature' },
-              { label: 'Compress PDF', icon: Minimize2, path: '/compress-pdf' },
-              { label: 'Organize Pages', icon: LayoutGrid, path: '/organize-pdf' },
-              { label: 'PDF to Word', icon: FileDown, path: '/pdf-to-word' },
-              { label: 'Image to PDF', icon: Image, path: '/image-to-pdf' },
-              { label: 'Camera Scan', icon: Camera, path: '/scan-to-pdf' },
+              { id: 'pdf-editor', label: 'PDF Editor', icon: FileEdit, path: '/pdf-editor' },
+              { id: 'merge-pdf', label: 'Merge PDF', icon: Combine, path: '/merge-pdf' },
+              { id: 'sign-pdf', label: 'Sign PDF', icon: FileSignature, path: '/pdf-editor?tool=signature' },
+              { id: 'compress-pdf', label: 'Compress PDF', icon: Minimize2, path: '/compress-pdf' },
+              { id: 'organize-pdf', label: 'Organize Pages', icon: LayoutGrid, path: '/organize-pdf' },
+              { id: 'pdf-to-word', label: 'PDF to Word', icon: FileDown, path: '/pdf-to-word' },
+              { id: 'image-to-pdf', label: 'Image to PDF', icon: Image, path: '/image-to-pdf' },
+              { id: 'scan-to-pdf', label: 'Camera Scan', icon: Camera, path: '/scan-to-pdf' },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <Link
-                  key={item.label}
-                  to={item.path}
+                  key={item.id}
+                  to={buildLocalizedPath(item.path, locale)}
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900/80 border border-white/5 hover:border-brand-gold/40 hover:bg-white/5 transition text-xs font-medium text-zinc-300 hover:text-white shrink-0 group"
                 >
                   <Icon className="w-3.5 h-3.5 text-brand-gold group-hover:scale-110 transition-transform" />
-                  <span>{item.label}</span>
+                  <span>{t.tools[item.id]?.name || item.label}</span>
                 </Link>
               );
             })}

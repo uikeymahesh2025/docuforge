@@ -59,6 +59,8 @@ import {
 } from 'lucide-react';
 import { ToolItem, ToolCategory } from '../../types';
 import { TOOLS, CATEGORY_LABELS } from '../../utils/toolsCatalog';
+import { useLocaleStore, buildLocalizedPath } from '../../stores/useLocaleStore';
+import { TRANSLATIONS } from '../../i18n/translations';
 
 // Map icon strings to Lucide components
 export const ICON_MAP: Record<string, React.ElementType> = {
@@ -125,6 +127,8 @@ interface MegaMenuProps {
 
 export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = false }) => {
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const locale = useLocaleStore((s) => s.locale);
+  const tr = TRANSLATIONS[locale];
 
   if (!isOpen) return null;
 
@@ -187,10 +191,11 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = 
                   <div className="grid grid-cols-1 gap-2 pt-2 pb-1">
                     {catTools.map((tool) => {
                       const IconComponent = ICON_MAP[tool.icon] || FileText;
+                      const loc = tr.tools[tool.id];
                       return (
                         <Link
                           key={tool.id}
-                          to={tool.path}
+                          to={buildLocalizedPath(tool.path, locale)}
                           onClick={onClose}
                           className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-white/5 active:bg-white/10 transition group"
                         >
@@ -200,7 +205,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = 
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-medium text-zinc-200 group-hover:text-brand-gold transition">
-                                {tool.name}
+                                {loc?.name || tool.name}
                               </span>
                               {tool.badge && (
                                 <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-brand-gold font-bold">
@@ -209,7 +214,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = 
                               )}
                             </div>
                             <p className="text-xs text-zinc-500 leading-tight mt-0.5 line-clamp-1">
-                              {tool.description}
+                              {loc?.description || tool.description}
                             </p>
                           </div>
                         </Link>
@@ -239,15 +244,16 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = 
               <div key={cat} className="space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-brand-gold flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-gold"></span>
-                  {CATEGORY_LABELS[cat]}
+                  {tr.home.categories[cat] || CATEGORY_LABELS[cat]}
                 </h3>
                 <ul className="space-y-1">
                   {catTools.map((tool) => {
                     const IconComponent = ICON_MAP[tool.icon] || FileText;
+                    const loc = tr.tools[tool.id];
                     return (
                       <li key={tool.id}>
                         <Link
-                          to={tool.path}
+                          to={buildLocalizedPath(tool.path, locale)}
                           onClick={onClose}
                           className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-white/5 transition group"
                         >
@@ -255,7 +261,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = 
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-semibold text-zinc-200 group-hover:text-white transition">
-                                {tool.name}
+                                {loc?.name || tool.name}
                               </span>
                               {tool.badge && (
                                 <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-brand-gold font-bold">
@@ -264,7 +270,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, isMobile = 
                               )}
                             </div>
                             <p className="text-[11px] text-zinc-500 leading-snug line-clamp-1 group-hover:text-zinc-400">
-                              {tool.description}
+                              {loc?.description || tool.description}
                             </p>
                           </div>
                         </Link>

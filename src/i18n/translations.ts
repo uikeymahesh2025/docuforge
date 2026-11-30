@@ -1,4 +1,5 @@
 import { SupportedLocale } from '../stores/useLocaleStore';
+import { TOOL_TRANSLATIONS } from './toolTranslations';
 
 export interface UiTranslations {
   nav: {
@@ -258,32 +259,7 @@ export const TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
       download: 'Descargar',
       share: 'Compartir',
     },
-    tools: {
-      'pdf-editor': {
-        name: 'Editor PDF Profesional',
-        description: 'Edita texto, dibuja, resalta, agrega firmas y sella archivos PDF localmente.',
-      },
-      'scan-to-pdf': {
-        name: 'Escáner de Cámara a PDF',
-        description: 'Escanea documentos físicos con detección automática de bordes y filtros.',
-      },
-      'image-to-pdf': {
-        name: 'Imagen a PDF',
-        description: 'Convierte fotos JPG, PNG y WebP en documentos PDF listos para imprimir.',
-      },
-      'merge-pdf': {
-        name: 'Unir PDF',
-        description: 'Combina múltiples archivos PDF en un solo documento ordenado al instante.',
-      },
-      'compress-pdf': {
-        name: 'Comprimir PDF',
-        description: 'Reduce el tamaño del archivo PDF manteniendo una alta calidad visual.',
-      },
-      'split-pdf': {
-        name: 'Dividir PDF',
-        description: 'Extrae páginas o separa un PDF grande en varios archivos.',
-      },
-    },
+    tools: TOOL_TRANSLATIONS.es,
   },
   de: {
     nav: {
@@ -374,32 +350,7 @@ export const TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
       download: 'Herunterladen',
       share: 'Teilen',
     },
-    tools: {
-      'pdf-editor': {
-        name: 'Professioneller PDF-Editor',
-        description: 'Texte bearbeiten, zeichnen, markieren und PDFs direkt im Browser signieren.',
-      },
-      'scan-to-pdf': {
-        name: 'Dokumenten-Kamerascanner',
-        description: 'Physische Papiere mit automatischer Kantenerkennung und Filtern scannen.',
-      },
-      'image-to-pdf': {
-        name: 'Bild zu PDF',
-        description: 'JPG-, PNG- und WebP-Fotos in druckfertige PDF-Dokumente umwandeln.',
-      },
-      'merge-pdf': {
-        name: 'PDF zusammenfügen',
-        description: 'Mehrere PDF-Dateien sofort zu einem einzigen Dokument verbinden.',
-      },
-      'compress-pdf': {
-        name: 'PDF komprimieren',
-        description: 'PDF-Dateigröße bei hoher Lesbarkeit und Druckqualität reduzieren.',
-      },
-      'split-pdf': {
-        name: 'PDF teilen',
-        description: 'Seiten extrahieren oder große PDFs in einzelne Dateien aufteilen.',
-      },
-    },
+    tools: TOOL_TRANSLATIONS.de,
   },
   fr: {
     nav: {
@@ -490,32 +441,7 @@ export const TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
       download: 'Télécharger',
       share: 'Partager',
     },
-    tools: {
-      'pdf-editor': {
-        name: 'Éditeur PDF Professionnel',
-        description: 'Modifiez du texte, dessinez, surlignez et signez vos PDF localement.',
-      },
-      'scan-to-pdf': {
-        name: 'Scanner Caméra vers PDF',
-        description: 'Numérisez des documents papier avec recadrage automatique et filtres.',
-      },
-      'image-to-pdf': {
-        name: 'Image vers PDF',
-        description: 'Convertissez vos photos JPG, PNG et WebP en PDF prêts à imprimer.',
-      },
-      'merge-pdf': {
-        name: 'Fusionner PDF',
-        description: 'Combinez plusieurs fichiers PDF en un seul document instantanément.',
-      },
-      'compress-pdf': {
-        name: 'Compresser PDF',
-        description: 'Réduisez la taille de vos fichiers PDF tout en conservant une excellente qualité.',
-      },
-      'split-pdf': {
-        name: 'Diviser PDF',
-        description: 'Extrayez des pages ou séparez un PDF en plusieurs fichiers.',
-      },
-    },
+    tools: TOOL_TRANSLATIONS.fr,
   },
   hi: {
     nav: {
@@ -606,31 +532,6 @@ export const TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
       download: 'डाउनलोड करें',
       share: 'शेयर करें',
     },
-    tools: {
-      'pdf-editor': {
-        name: 'प्रोफेशनल PDF एडिटर',
-        description: 'टेक्स्ट एडिट करें, ड्रॉ करें, हाईलाइट करें और PDF पर डिजिटल हस्ताक्षर जोड़ें।',
-      },
-      'scan-to-pdf': {
-        name: 'कैमरा स्कैनर (Scan to PDF)',
-        description: 'फ़ोन कैमरे से दस्तावेज़ स्कैन करें, किनारे ऑटो-क्रॉप करें और साफ़ PDF बनाएं।',
-      },
-      'image-to-pdf': {
-        name: 'इमेज से PDF (Image to PDF)',
-        description: 'JPG, PNG और WebP फ़ोटो को प्रिंट-रेडी PDF में बदलें।',
-      },
-      'merge-pdf': {
-        name: 'PDF जोड़ें (Merge PDF)',
-        description: 'एक से अधिक PDF फ़ाइलों को एक ही PDF दस्तावेज़ में जोड़ें।',
-      },
-      'compress-pdf': {
-        name: 'PDF कंप्रेस करें',
-        description: 'क्वालिटी बनाए रखते हुए PDF फ़ाइल का KB/MB साइज़ कम करें।',
-      },
-      'split-pdf': {
-        name: 'PDF अलग करें (Split PDF)',
-        description: 'PDF के पेज अलग करें या चुनिंदा पेज निकालें।',
-      },
-    },
+    tools: TOOL_TRANSLATIONS.hi,
   },
 };

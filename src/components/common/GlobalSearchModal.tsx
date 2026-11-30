@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { TOOLS, CATEGORY_LABELS } from '../../utils/toolsCatalog';
+import { useLocaleStore, buildLocalizedPath } from '../../stores/useLocaleStore';
+import { TRANSLATIONS } from '../../i18n/translations';
 
 interface Props {
   isOpen: boolean;
@@ -12,6 +14,8 @@ export const GlobalSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const locale = useLocaleStore((s) => s.locale);
+  const tr = TRANSLATIONS[locale];
 
   useEffect(() => {
     if (isOpen) {
@@ -95,26 +99,31 @@ export const GlobalSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <p className="text-xs text-zinc-600 mt-1">Try keywords like edit, sign, merge, images, word or watermark.</p>
             </div>
           ) : (
-            filtered.map((tool) => (
-              <button
-                key={tool.id}
-                onClick={() => handleSelect(tool.path)}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-white/5 text-left transition group"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-zinc-100 group-hover:text-brand-gold transition">
-                      {tool.name}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800/80 text-zinc-400 border border-white/5 uppercase tracking-wider font-semibold">
-                      {CATEGORY_LABELS[tool.category]}
-                    </span>
+            filtered.map((tool) => {
+              const loc = tr.tools[tool.id];
+              return (
+                <button
+                  key={tool.id}
+                  onClick={() => handleSelect(buildLocalizedPath(tool.path, locale))}
+                  className="w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-white/5 text-left transition group"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-zinc-100 group-hover:text-brand-gold transition">
+                        {loc?.name || tool.name}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800/80 text-zinc-400 border border-white/5 uppercase tracking-wider font-semibold">
+                        {tr.home.categories[tool.category] || CATEGORY_LABELS[tool.category]}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1 leading-snug line-clamp-1">
+                      {loc?.description || tool.description}
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-1 leading-snug line-clamp-1">{tool.description}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-brand-gold group-hover:translate-x-1 transition" />
-              </button>
-            ))
+                  <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-brand-gold group-hover:translate-x-1 transition" />
+                </button>
+              );
+            })
           )}
         </div>
       </div>
