@@ -494,12 +494,96 @@ export async function resizePdf(
   return await targetDoc.save({ useObjectStreams: true });
 }
 
-// 10. REAL COMPRESS PDF (Preserves vector text layers & downsamples without corruption)
+// 10. REAL COMPRESS PDF (Supports preset levels AND exact Target KB/MB Size with quality preservation)
 export async function compressPdf(
   sourceBytes: Uint8Array,
-  level: 'low' | 'medium' | 'high'
+  level: 'low' | 'medium' | 'high' | 'custom',
+  targetBytes?: number
 ): Promise<{ compressedBytes: Uint8Array; originalSize: number; compressedSize: number }> {
   const originalSize = sourceBytes.length;
+
+  const renderRasterPdf = async (scale: number, quality: number): Promise<Uint8Array> => {
+    const pdfjsDoc = await loadPdfDocument(sourceBytes);
+    const newDoc = await PDFDocument.create();
+
+    for (let i = 1; i <= pdfjsDoc.numPages; i++) {
+      const page = await pdfjsDoc.getPage(i);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const ctx = canvas.getContext('2d');
+
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport, renderInteractiveForms: true } as any).promise;
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const embeddedImg = await newDoc.embedJpg(dataUrl);
+
+        const unscaledViewport = page.getViewport({ scale: 1.0 });
+        const newPage = newDoc.addPage([unscaledViewport.width, unscaledViewport.height]);
+        newPage.drawImage(embeddedImg, {
+          x: 0,
+          y: 0,
+          width: unscaledViewport.width,
+          height: unscaledViewport.height,
+        });
+      }
+    }
+
+    return await newDoc.save({ useObjectStreams: true });
+  };
+
+  // Custom Target Size Mode: Lossless first, then binary-search highest quality that fits <= targetBytes
+  if (level === 'custom' && targetBytes && targetBytes > 0) {
+    const doc = await PDFDocument.load(sourceBytes, { ignoreEncryption: true });
+    const losslessBytes = await doc.save({ useObjectStreams: true });
+    if (losslessBytes.length <= targetBytes) {
+      return {
+        compressedBytes: losslessBytes,
+        originalSize,
+        compressedSize: losslessBytes.length,
+      };
+    }
+
+    let bestBytes: Uint8Array = losslessBytes;
+    const scaleTiers = [1.8, 1.35, 1.0, 0.72];
+
+    for (const scale of scaleTiers) {
+      let lo = 0.25;
+      let hi = 0.94;
+      let tierFits: Uint8Array | null = null;
+
+      for (let iter = 0; iter < 4; iter++) {
+        const mid = Number(((lo + hi) / 2).toFixed(2));
+        const candidate = await renderRasterPdf(scale, mid);
+        if (candidate.length <= targetBytes) {
+          tierFits = candidate;
+          lo = mid + 0.02;
+        } else {
+          if (candidate.length < bestBytes.length) {
+            bestBytes = candidate;
+          }
+          hi = mid - 0.02;
+        }
+      }
+
+      if (tierFits) {
+        return {
+          compressedBytes: tierFits,
+          originalSize,
+          compressedSize: tierFits.length,
+        };
+      }
+    }
+
+    return {
+      compressedBytes: bestBytes,
+      originalSize,
+      compressedSize: bestBytes.length,
+    };
+  }
 
   // Level 'low': Pure lossless object stream deflating (Keeps 100% of vector text & original image fidelity)
   if (level === 'low') {

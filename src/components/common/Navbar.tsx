@@ -241,11 +241,11 @@ export const Navbar: React.FC = () => {
 
             {/* Open Editor CTA Button (No Login, directly opens editor) */}
             <Link
-              to="/pdf-editor"
+              to={buildLocalizedPath('/pdf-editor', locale)}
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:brightness-110 shadow-gold-glow transition active:scale-95"
             >
               <FileEdit className="w-3.5 h-3.5" />
-              <span>Open PDF Editor</span>
+              <span>{t.nav.openEditor}</span>
             </Link>
 
             {/* Mobile Hamburger Toggle */}

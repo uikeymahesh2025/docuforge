@@ -29,6 +29,8 @@ import {
 } from '../components/tools/PdfPageFormatControls';
 import { imagesToPdf } from '../pdf/pdfModifier';
 import { useToastStore } from '../stores/useToastStore';
+import { useLocaleStore } from '../stores/useLocaleStore';
+import { TRANSLATIONS } from '../i18n/translations';
 import {
   rotateImage,
   autoDetectDocumentQuad,
@@ -61,6 +63,8 @@ export const ScanToPdfPage: React.FC = () => {
   const [editingPage, setEditingPage] = useState<ScannedItem | null>(null);
 
   const addToast = useToastStore((state) => state.addToast);
+  const locale = useLocaleStore((s) => s.locale);
+  const ts = TRANSLATIONS[locale].scanner;
 
   // Callback from CameraScannerModal
   const handleCameraPagesScanned = (
@@ -263,10 +267,10 @@ export const ScanToPdfPage: React.FC = () => {
           <span>Real-Time Multi-Photo Camera Scanner</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-2">
-          Document <span className="text-brand-gold">Camera Scanner</span>
+          {ts.title}
         </h1>
         <p className="text-xs sm:text-sm text-zinc-400 max-w-xl mx-auto leading-relaxed">
-          Scan physical documents, notes, receipts, and IDs straight from your camera. Rear-camera priority on mobile, live continuous batch capture, and auto-perspective paper corner detection.
+          {ts.subtitle}
         </p>
       </div>
 

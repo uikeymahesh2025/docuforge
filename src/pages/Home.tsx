@@ -34,6 +34,8 @@ import { useEditorStore } from '../stores/useEditorStore';
 import { loadPdfDocument } from '../pdf/pdfManager';
 import { useToastStore } from '../stores/useToastStore';
 import { ToolCategory, ToolItem } from '../types';
+import { useLocaleStore, buildLocalizedPath } from '../stores/useLocaleStore';
+import { TRANSLATIONS } from '../i18n/translations';
 
 export const Home: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -43,6 +45,8 @@ export const Home: React.FC = () => {
   const navigate = useNavigate();
   const setPdf = useEditorStore((state) => state.setPdf);
   const addToast = useToastStore((state) => state.addToast);
+  const locale = useLocaleStore((s) => s.locale);
+  const t = TRANSLATIONS[locale];
 
   // Load recently used tools from localStorage
   useEffect(() => {
@@ -90,14 +94,14 @@ export const Home: React.FC = () => {
   };
 
   const categories = [
-    { id: 'all', label: 'All Tools' },
-    { id: 'edit-sign', label: 'Edit & Sign' },
-    { id: 'pages', label: 'Pages' },
-    { id: 'convert', label: 'Convert' },
-    { id: 'compress', label: 'Compress' },
-    { id: 'secure', label: 'Secure' },
-    { id: 'more-tools', label: 'More Tools' },
-    { id: 'hubs', label: 'Specialized Hubs' },
+    { id: 'all', label: t.home.categories.all },
+    { id: 'edit-sign', label: t.home.categories['edit-sign'] },
+    { id: 'pages', label: t.home.categories.pages },
+    { id: 'convert', label: t.home.categories.convert },
+    { id: 'compress', label: t.home.categories.compress },
+    { id: 'secure', label: t.home.categories.secure },
+    { id: 'more-tools', label: t.home.categories['more-tools'] },
+    { id: 'hubs', label: t.home.categories.hubs },
   ];
 
   // Filter tools based on search and category
@@ -154,24 +158,25 @@ export const Home: React.FC = () => {
           {/* Trust Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-brand-gold/30 text-brand-gold text-xs font-semibold mb-5 shadow-gold-glow">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Private Browser-First PDF Suite • 100% Client-Side</span>
+            <span>{t.home.badge}</span>
           </div>
 
           {/* Main Headline */}
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-4 leading-tight">
-            Edit, sign, organize and convert PDFs <span className="gold-gradient-text">privately in your browser.</span>
+            {t.home.heroTitle1}{' '}
+            <span className="gold-gradient-text">{t.home.heroTitleGold}</span>
           </h1>
 
           {/* Subtitle */}
           <p className="text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto mb-8 leading-relaxed">
-            All document processing runs 100% locally on your machine with zero server uploads, no logins, and zero file limits.
+            {t.home.heroSubtitle}
           </p>
 
           {/* Hero Upload Zone */}
           <div className="max-w-xl mx-auto mb-8">
             <FileUploader
-              title="Drop a PDF to edit or manage"
-              subtitle="or click to browse from your device"
+              title={t.home.dropTitle}
+              subtitle={t.home.dropSubtitle}
               onFilesSelected={handleHeroFileUpload}
               showSampleButton={true}
             />
@@ -184,8 +189,8 @@ export const Home: React.FC = () => {
                 1
               </span>
               <div>
-                <span className="font-bold text-white text-xs block">Choose a tool</span>
-                <span className="text-[11px] text-zinc-400">Edit, Sign, Merge, Convert or Compress</span>
+                <span className="font-bold text-white text-xs block">{t.home.step1Title}</span>
+                <span className="text-[11px] text-zinc-400">{t.home.step1Desc}</span>
               </div>
             </div>
 
@@ -194,8 +199,8 @@ export const Home: React.FC = () => {
                 2
               </span>
               <div>
-                <span className="font-bold text-white text-xs block">Process in browser</span>
-                <span className="text-[11px] text-zinc-400">Zero file uploads • 100% private memory</span>
+                <span className="font-bold text-white text-xs block">{t.home.step2Title}</span>
+                <span className="text-[11px] text-zinc-400">{t.home.step2Desc}</span>
               </div>
             </div>
 
@@ -204,8 +209,8 @@ export const Home: React.FC = () => {
                 3
               </span>
               <div>
-                <span className="font-bold text-white text-xs block">Save &amp; Download</span>
-                <span className="text-[11px] text-zinc-400">Instant download with custom name &amp; options</span>
+                <span className="font-bold text-white text-xs block">{t.home.step3Title}</span>
+                <span className="text-[11px] text-zinc-400">{t.home.step3Desc}</span>
               </div>
             </div>
           </div>
@@ -220,7 +225,7 @@ export const Home: React.FC = () => {
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider shrink-0 mr-2 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-brand-gold" />
-              <span>Quick Actions:</span>
+              <span>{t.home.quickActions}</span>
             </span>
             {[
               { label: 'PDF Editor', icon: FileEdit, path: '/pdf-editor' },
@@ -304,7 +309,7 @@ export const Home: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tools by name or intent (e.g. e-sign, compress under 200kb, extract tables)..."
+              placeholder={t.home.searchPlaceholder}
               aria-label="Search tools by name or user intent"
               className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-[#121218] border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-brand-gold shadow-lg"
             />
@@ -372,11 +377,16 @@ export const Home: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredTools.map((tool) => {
                 const ToolIcon = ICON_MAP[tool.icon] || FileEdit;
+                const localized = t.tools[tool.id];
+                const displayName = localized?.name || tool.name;
+                const displayDesc = localized?.description || tool.description;
+                const displayCat =
+                  t.home.categories[tool.category] || CATEGORY_LABELS[tool.category] || 'Tool';
 
                 return (
                   <Link
                     key={tool.id}
-                    to={tool.path}
+                    to={buildLocalizedPath(tool.path, locale)}
                     onClick={() => trackToolClick(tool.id)}
                     className="group relative flex flex-col justify-between p-5 rounded-2xl bg-[#0E0E14] border border-white/10 hover:border-brand-gold/50 hover:bg-[#12121B] transition-all duration-300 shadow-md hover:shadow-gold-glow"
                   >
@@ -400,16 +410,16 @@ export const Home: React.FC = () => {
                       </div>
 
                       <h3 className="text-sm font-bold text-white group-hover:text-brand-gold transition mb-1.5">
-                        {tool.name}
+                        {displayName}
                       </h3>
                       <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
-                        {tool.description}
+                        {displayDesc}
                       </p>
                     </div>
 
                     <div className="pt-3 mt-3 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-zinc-500 group-hover:text-brand-gold transition">
                       <span className="text-[10px] uppercase font-bold text-zinc-500">
-                        {CATEGORY_LABELS[tool.category] || 'Tool'}
+                        {displayCat}
                       </span>
                       <div className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                         <span>Open</span>
