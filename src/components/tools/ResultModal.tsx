@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, CheckCircle2, FileEdit, RefreshCw, FolderDown, ShieldCheck } from 'lucide-react';
-import { downloadBlob, formatBytes } from '../../utils/downloadHelpers';
+import {
+  Download,
+  CheckCircle2,
+  FileEdit,
+  RefreshCw,
+  FolderDown,
+  Share2,
+  Mail,
+  MessageCircle,
+} from 'lucide-react';
+import { downloadBlob, formatBytes, shareFileOrFallback } from '../../utils/downloadHelpers';
 import { useEditorStore } from '../../stores/useEditorStore';
 
 interface ResultModalProps {
@@ -35,6 +44,8 @@ export const ResultModal: React.FC<ResultModalProps> = ({
 }) => {
   const [fileName, setFileName] = useState(defaultFileName);
   const [hasDownloaded, setHasDownloaded] = useState(false);
+  const [showShareOptions, setShowShareOptions] = useState(false);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
   const navigate = useNavigate();
   const setPdf = useEditorStore((state) => state.setPdf);
 
@@ -45,12 +56,14 @@ export const ResultModal: React.FC<ResultModalProps> = ({
     }
     if (isOpen) {
       setHasDownloaded(false);
+      setShowShareOptions(false);
+      setShareNotice(null);
     }
   }, [defaultFileName, isOpen]);
 
   if (!isOpen || !resultData) return null;
 
-  const handleDownload = () => {
+  const buildBlobAndName = (): { blob: Blob; finalName: string } => {
     let blob: Blob;
     if (resultData instanceof Blob) {
       blob = resultData;
@@ -59,7 +72,6 @@ export const ResultModal: React.FC<ResultModalProps> = ({
     }
 
     let finalName = fileName.trim();
-    // Intelligently preserve existing extension or derive from defaultFileName/isZip
     const hasKnownExt = /\.(pdf|zip|docx|jpe?g|png|webp|txt|svg)$/i.test(finalName);
     if (!hasKnownExt) {
       if (isZip) {
@@ -71,9 +83,19 @@ export const ResultModal: React.FC<ResultModalProps> = ({
         finalName += '.pdf';
       }
     }
+    return { blob, finalName };
+  };
 
+  const handleDownload = () => {
+    const { blob, finalName } = buildBlobAndName();
     downloadBlob(blob, finalName);
     setHasDownloaded(true);
+  };
+
+  const handleShare = async (channel: 'native' | 'whatsapp' | 'gmail') => {
+    const { blob, finalName } = buildBlobAndName();
+    const res = await shareFileOrFallback(blob, finalName, channel);
+    setShareNotice(res.notice);
   };
 
   const handleOpenInEditor = async () => {
@@ -172,14 +194,71 @@ export const ResultModal: React.FC<ResultModalProps> = ({
           </div>
         )}
 
+        {/* Share Status Notice */}
+        {shareNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 py-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-medium flex items-center justify-center gap-2 animate-fadeIn"
+          >
+            <Share2 className="w-3.5 h-3.5 shrink-0" />
+            <span>{shareNotice}</span>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="space-y-2.5">
-          <button
-            onClick={handleDownload}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-gold text-black font-bold text-sm hover:brightness-110 shadow-gold-glow transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
-          >
-            <Download className="w-4 h-4" /> Download File Now
-          </button>
+          <div className="flex items-stretch gap-2">
+            <button
+              onClick={handleDownload}
+              className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-gold text-black font-bold text-sm hover:brightness-110 shadow-gold-glow transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
+            >
+              <Download className="w-4 h-4" /> Download
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowShareOptions((prev) => !prev)}
+              className={`flex items-center justify-center gap-1.5 py-3 px-4 rounded-xl border font-bold text-sm transition active:scale-95 ${
+                showShareOptions
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                  : 'bg-zinc-800 hover:bg-zinc-700 border-white/15 text-white'
+              }`}
+              title="Share PDF via WhatsApp or Gmail"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>Share</span>
+            </button>
+          </div>
+
+          {showShareOptions && (
+            <div className="p-2.5 rounded-xl bg-zinc-900/90 border border-white/10 grid grid-cols-3 gap-2 animate-fadeIn">
+              <button
+                type="button"
+                onClick={() => handleShare('whatsapp')}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>WhatsApp</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleShare('gmail')}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-xs font-semibold transition"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Gmail</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleShare('native')}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 text-xs font-semibold transition"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>More</span>
+              </button>
+            </div>
+          )}
 
           {!isZip && resultData instanceof Uint8Array && (
             <button

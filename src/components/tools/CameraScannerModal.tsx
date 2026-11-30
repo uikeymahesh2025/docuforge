@@ -67,6 +67,7 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
 
   // Refs
   const videoRef = useRef<HTMLVideoElement>(null);
+  const nativeCameraInputRef = useRef<HTMLInputElement>(null);
   const previewImgRef = useRef<HTMLImageElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const [displayScale, setDisplayScale] = useState({ scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0 });
@@ -81,58 +82,75 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
     }
   }, []);
 
-  // 2. Simple Video Attachment (NO STATE RE-RENDERS):
-  // When stream is acquired, attach directly to videoRef with onloadedmetadata
+  // 2. Video Attachment: attach stream and ensure playback starts reliably
   const attachStreamToVideo = useCallback((stream: MediaStream) => {
     streamRef.current = stream;
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
-      videoRef.current.onloadedmetadata = () => {
-        videoRef.current?.play().catch(() => {});
+    const video = videoRef.current;
+    if (video) {
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      const playSafe = () => {
+        video.play().catch(() => {});
       };
+      video.onloadedmetadata = playSafe;
+      playSafe();
     }
   }, []);
 
-  const startCamera = useCallback(async (mode: 'environment' | 'user') => {
-    setCameraError(null);
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera access is not supported by your browser or connection.');
+  const startCamera = useCallback(
+    async (mode: 'environment' | 'user') => {
+      setCameraError(null);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
       }
 
-      let stream: MediaStream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: mode },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-          },
-        });
-      } catch {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error(
+            'Live browser camera requires HTTPS or localhost. You can use "Open Phone Camera" below as a fallback.'
+          );
+        }
+
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: mode },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+            },
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        attachStreamToVideo(stream);
+      } catch (err: any) {
+        setCameraError(err?.message || 'Unable to access camera. Please allow camera permissions.');
       }
+    },
+    [attachStreamToVideo]
+  );
 
-      attachStreamToVideo(stream);
-    } catch (err: any) {
-      setCameraError(err?.message || 'Unable to access camera. Please allow camera permissions.');
-    }
-  }, [attachStreamToVideo]);
-
-  // 4. Strict lifecycle: stream acquired on mount, full cleanup on unmount
+  // 4. Lifecycle tied to isOpen so camera starts when modal opens (videoRef is mounted) and stops when closed
   useEffect(() => {
+    if (!isOpen) {
+      stopMediaTracks();
+      return;
+    }
+
     let isCancelled = false;
 
     const init = async () => {
+      setCameraError(null);
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Camera access is not supported by your browser or connection.');
+          throw new Error(
+            'Live browser camera requires HTTPS or localhost. You can use "Open Phone Camera" below as a fallback.'
+          );
         }
 
         let stream: MediaStream;
@@ -166,12 +184,38 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
 
     return () => {
       isCancelled = true;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
+      stopMediaTracks();
     };
-  }, [attachStreamToVideo]);
+  }, [isOpen, attachStreamToVideo, stopMediaTracks]);
+
+  // Fallback native camera capture (works even over http:// LAN IP on mobile)
+  const handleNativeCameraFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      if (!dataUrl) return;
+      const img = new window.Image();
+      img.onload = () => {
+        const newPage: ScannedPage = {
+          id: Math.random().toString(36).substring(2, 9),
+          name: `Scanned Page ${pages.length + 1}.jpg`,
+          originalDataUrl: dataUrl,
+          currentDataUrl: dataUrl,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          rotation: 0,
+          mode: 'default',
+          quad: defaultQuad(img.naturalWidth, img.naturalHeight),
+        };
+        setPages((prev) => [...prev, newPage]);
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   // Switch camera facing mode
   const handleFlipCamera = async () => {
@@ -589,15 +633,31 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
           }`}
         >
           {cameraError ? (
-            <div className="max-w-md p-6 text-center bg-zinc-900 border border-rose-500/30 rounded-2xl mx-4">
-              <p className="text-rose-400 font-bold mb-2">Camera Access Denied or Unavailable</p>
-              <p className="text-zinc-400 text-xs mb-4 leading-relaxed">{cameraError}</p>
-              <button
-                onClick={() => startCamera(facingModeRef.current)}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
-              >
-                Retry Camera
-              </button>
+            <div className="max-w-md p-6 text-center bg-zinc-900 border border-rose-500/30 rounded-2xl mx-4 space-y-3">
+              <p className="text-rose-400 font-bold">Camera Access Denied or Unavailable</p>
+              <p className="text-zinc-400 text-xs leading-relaxed">{cameraError}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  onClick={() => startCamera(facingModeRef.current)}
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+                >
+                  Retry Camera
+                </button>
+                <button
+                  onClick={() => nativeCameraInputRef.current?.click()}
+                  className="px-4 py-2 rounded-xl bg-brand-gold text-black text-xs font-bold hover:brightness-110 transition"
+                >
+                  Open Phone Camera
+                </button>
+              </div>
+              <input
+                ref={nativeCameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleNativeCameraFile}
+                className="hidden"
+              />
             </div>
           ) : (
             <div className="relative w-full h-full flex items-center justify-center">
