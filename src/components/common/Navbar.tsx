@@ -56,128 +56,93 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#09090C]/90 backdrop-blur-md border-b border-white/10 transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-2">
-          {/* Logo & UIKEY LABS Badge */}
-          <div className="flex items-center gap-2.5 lg:gap-4 min-w-0">
-            <div className="flex items-center gap-2 shrink-0">
-              <Link to={buildLocalizedPath('/', locale)} className="flex items-center gap-2 group shrink-0">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center shrink-0">
-                  <div className="w-full h-full bg-[#0C0C10] rounded-[11px] flex items-center justify-center">
-                    <span className="font-black text-xs tracking-tighter text-amber-400 group-hover:scale-110 transition-transform">
-                      DF
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1 whitespace-nowrap">
-                    DocuForge <span className="text-brand-gold text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-brand-gold/30">AI</span>
-                  </span>
-                  <span className="text-[9px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold whitespace-nowrap">
-                    by UIKEY AI
+      <header className="sticky top-0 z-40 bg-[#09090C]/95 backdrop-blur-md border-b border-white/10 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Left: Logo + UIKEY LABS Badge */}
+          <div className="flex items-center gap-3 shrink-0">
+            <Link to={buildLocalizedPath('/', locale)} className="flex items-center gap-2.5 group shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center shrink-0">
+                <div className="w-full h-full bg-[#0C0C10] rounded-[11px] flex items-center justify-center">
+                  <span className="font-black text-xs tracking-tighter text-amber-400 group-hover:scale-110 transition-transform">
+                    DF
                   </span>
                 </div>
-              </Link>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1 whitespace-nowrap">
+                  DocuForge <span className="text-brand-gold text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-brand-gold/30">AI</span>
+                </span>
+                <span className="text-[9px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold whitespace-nowrap">
+                  by UIKEY LABS
+                </span>
+              </div>
+            </Link>
 
-              <a
-                href="https://uikeylabs.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-brand-gold/40 text-[11px] font-semibold text-zinc-300 hover:text-brand-gold transition shrink-0 whitespace-nowrap"
-                title="Visit UIKEY LABS"
-              >
-                ← By UIKEY LABS
-              </a>
-            </div>
-
-            {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-0.5 shrink-0">
-              <button
-                onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  isMegaMenuOpen
-                    ? 'text-brand-gold bg-white/5'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <span>{t.nav.allTools}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    isMegaMenuOpen ? 'rotate-180 text-brand-gold' : ''
-                  }`}
-                />
-              </button>
-
-              <Link
-                to={buildLocalizedPath('/pdf-editor', locale)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  cleanPath === '/pdf-editor'
-                    ? 'text-brand-gold bg-white/5'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                {t.nav.pdfEditor}
-              </Link>
-
-              <Link
-                to={buildLocalizedPath('/merge-pdf', locale)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  cleanPath === '/merge-pdf'
-                    ? 'text-brand-gold bg-white/5'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                {t.nav.merge}
-              </Link>
-
-              <Link
-                to={buildLocalizedPath('/organize-pdf', locale)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  cleanPath === '/organize-pdf'
-                    ? 'text-brand-gold bg-white/5'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                {t.nav.organize}
-              </Link>
-
-              <Link
-                to={buildLocalizedPath('/compress-pdf', locale)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  cleanPath === '/compress-pdf'
-                    ? 'text-brand-gold bg-white/5'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                {t.nav.compress}
-              </Link>
-
-              <Link
-                to={buildLocalizedPath('/wedding-studio', locale)}
-                className={`hidden 2xl:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  cleanPath.startsWith('/wedding-studio')
-                    ? 'text-amber-400 bg-amber-400/10'
-                    : 'text-zinc-300 hover:text-amber-300 hover:bg-white/5'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>{t.nav.weddingStudio}</span>
-              </Link>
-            </nav>
+            <a
+              href="https://uikeylabs.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-brand-gold/40 text-[11px] font-semibold text-zinc-300 hover:text-brand-gold transition shrink-0 whitespace-nowrap"
+              title="Visit UIKEY LABS"
+            >
+              ← By UIKEY LABS
+            </a>
           </div>
 
-          {/* Right Action Bar */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* 100% Client-Side Private Badge */}
-            <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium tracking-wide group relative cursor-help whitespace-nowrap shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{t.nav.privateBadge}</span>
-              <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 hidden group-hover:block z-50 w-64 p-2.5 rounded-lg bg-zinc-950/95 border border-white/10 text-[11px] text-zinc-300 shadow-2xl backdrop-blur-md pointer-events-none leading-relaxed text-center">
-                <span className="font-semibold text-emerald-400 block mb-0.5">Zero Server Uploads</span>
-                Your PDFs and photos are processed 100% locally in your browser's private memory.
-              </div>
-            </div>
+          {/* Center: Clean Primary Navigation (4 focused links) */}
+          <nav className="hidden lg:flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                isMegaMenuOpen
+                  ? 'text-brand-gold bg-white/5'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <span>{t.nav.allTools}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  isMegaMenuOpen ? 'rotate-180 text-brand-gold' : ''
+                }`}
+              />
+            </button>
 
+            <Link
+              to={buildLocalizedPath('/pdf-editor', locale)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                cleanPath === '/pdf-editor'
+                  ? 'text-brand-gold bg-white/5'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              {t.nav.pdfEditor}
+            </Link>
+
+            <Link
+              to={buildLocalizedPath('/scan-to-pdf', locale)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                cleanPath === '/scan-to-pdf'
+                  ? 'text-brand-gold bg-white/5'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              CamScanner
+            </Link>
+
+            <Link
+              to={buildLocalizedPath('/compress-pdf', locale)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                cleanPath === '/compress-pdf'
+                  ? 'text-brand-gold bg-white/5'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              {t.nav.compress}
+            </Link>
+          </nav>
+
+          {/* Right: Ecosystem, Language, Search, Theme, CTA */}
+          <div className="flex items-center gap-2 shrink-0">
             {/* More Tools (UIKEY LABS Ecosystem) Dropdown */}
             <div className="relative hidden md:block shrink-0">
               <button
@@ -223,12 +188,11 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsLangOpen((prev) => !prev)}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 text-xs font-semibold whitespace-nowrap transition"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 text-xs font-semibold whitespace-nowrap transition"
                 aria-label="Select Language"
                 title="Change Language"
               >
                 <Globe className="w-3.5 h-3.5 text-brand-gold" />
-                <span>{currentLocaleMeta.flag}</span>
                 <span className="uppercase">{currentLocaleMeta.code}</span>
                 <ChevronDown className="w-3 h-3 text-zinc-400" />
               </button>
@@ -257,17 +221,14 @@ export const Navbar: React.FC = () => {
               )}
             </div>
 
-            {/* Search Button */}
+            {/* Compact Search Icon Button */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 text-xs whitespace-nowrap shrink-0 transition"
-              title="Search tools (Ctrl+K)"
+              className="p-2 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300 hover:text-white hover:border-zinc-700 transition shrink-0"
+              title={`${t.nav.searchPlaceholder} (Ctrl+K)`}
+              aria-label="Search tools"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden 2xl:inline">{t.nav.searchPlaceholder}</span>
-              <kbd className="hidden 2xl:inline text-[10px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded border border-white/5">
-                ⌘K
-              </kbd>
+              <Search className="w-4 h-4" />
             </button>
 
             {/* Theme Toggle */}
@@ -279,13 +240,13 @@ export const Navbar: React.FC = () => {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {/* Pro Upgrade / Active Button */}
+            {/* Pro Upgrade Icon/Pill */}
             <button
               onClick={openUpgradeModal}
-              className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition shadow-sm ${
+              className={`hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition ${
                 isPro
-                  ? 'bg-amber-500/15 border border-brand-gold/40 text-brand-gold shadow-gold-glow'
-                  : 'bg-gradient-to-r from-amber-500/20 to-yellow-500/20 border border-brand-gold/40 text-brand-gold hover:from-amber-500 hover:to-amber-600 hover:text-black'
+                  ? 'bg-amber-500/15 border border-brand-gold/40 text-brand-gold'
+                  : 'bg-zinc-900 border border-brand-gold/30 text-brand-gold hover:bg-amber-500/15'
               }`}
               title={isPro ? 'Pro Active Lifetime' : 'Upgrade to Pro'}
             >
@@ -293,10 +254,10 @@ export const Navbar: React.FC = () => {
               <span>{isPro ? 'PRO' : 'Pro'}</span>
             </button>
 
-            {/* Open Editor CTA Button (No Login, directly opens editor) */}
+            {/* Open Editor CTA Button */}
             <Link
               to={buildLocalizedPath('/pdf-editor', locale)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:brightness-110 shadow-gold-glow whitespace-nowrap shrink-0 transition active:scale-95"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:brightness-110 shadow-gold-glow whitespace-nowrap shrink-0 transition active:scale-95"
             >
               <FileEdit className="w-3.5 h-3.5" />
               <span>{t.nav.openEditor}</span>

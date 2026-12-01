@@ -40,6 +40,7 @@ import { TRANSLATIONS } from '../i18n/translations';
 export const Home: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showAllTools, setShowAllTools] = useState<boolean>(false);
   const [recentToolIds, setRecentToolIds] = useState<string[]>([]);
 
   const navigate = useNavigate();
@@ -374,62 +375,86 @@ export const Home: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredTools.map((tool) => {
-                const ToolIcon = ICON_MAP[tool.icon] || FileEdit;
-                const localized = t.tools[tool.id];
-                const displayName = localized?.name || tool.name;
-                const displayDesc = localized?.description || tool.description;
-                const displayCat =
-                  t.home.categories[tool.category] || CATEGORY_LABELS[tool.category] || 'Tool';
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {(activeCategory === 'all' && !searchQuery.trim() && !showAllTools
+                  ? filteredTools.slice(0, 12)
+                  : filteredTools
+                ).map((tool) => {
+                  const ToolIcon = ICON_MAP[tool.icon] || FileEdit;
+                  const localized = t.tools[tool.id];
+                  const displayName = localized?.name || tool.name;
+                  const displayDesc = localized?.description || tool.description;
+                  const displayCat =
+                    t.home.categories[tool.category] || CATEGORY_LABELS[tool.category] || 'Tool';
 
-                return (
-                  <Link
-                    key={tool.id}
-                    to={buildLocalizedPath(tool.path, locale)}
-                    onClick={() => trackToolClick(tool.id)}
-                    className="group relative flex flex-col justify-between p-5 rounded-2xl bg-[#0E0E14] border border-white/10 hover:border-brand-gold/50 hover:bg-[#12121B] transition-all duration-300 shadow-md hover:shadow-gold-glow"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-3.5">
-                        <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold group-hover:scale-105 group-hover:bg-amber-500/20 transition">
-                          <ToolIcon className="w-5 h-5" />
+                  return (
+                    <Link
+                      key={tool.id}
+                      to={buildLocalizedPath(tool.path, locale)}
+                      onClick={() => trackToolClick(tool.id)}
+                      className="group relative flex flex-col justify-between p-5 rounded-2xl bg-[#0E0E14] border border-white/10 hover:border-brand-gold/50 hover:bg-[#12121B] transition-all duration-300 shadow-md hover:shadow-gold-glow"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-3.5">
+                          <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold group-hover:scale-105 group-hover:bg-amber-500/20 transition">
+                            <ToolIcon className="w-5 h-5" />
+                          </div>
+                          {tool.badge && (
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${tool.badge === 'Popular'
+                                  ? 'bg-amber-500/20 text-brand-gold border border-brand-gold/30'
+                                  : tool.badge === 'New'
+                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                    : 'bg-zinc-800 text-zinc-300 border border-white/10'
+                                }`}
+                            >
+                              {tool.badge}
+                            </span>
+                          )}
                         </div>
-                        {tool.badge && (
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${tool.badge === 'Popular'
-                                ? 'bg-amber-500/20 text-brand-gold border border-brand-gold/30'
-                                : tool.badge === 'New'
-                                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                  : 'bg-zinc-800 text-zinc-300 border border-white/10'
-                              }`}
-                          >
-                            {tool.badge}
-                          </span>
-                        )}
+
+                        <h3 className="text-sm font-bold text-white group-hover:text-brand-gold transition mb-1.5">
+                          {displayName}
+                        </h3>
+                        <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
+                          {displayDesc}
+                        </p>
                       </div>
 
-                      <h3 className="text-sm font-bold text-white group-hover:text-brand-gold transition mb-1.5">
-                        {displayName}
-                      </h3>
-                      <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
-                        {displayDesc}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 mt-3 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-zinc-500 group-hover:text-brand-gold transition">
-                      <span className="text-[10px] uppercase font-bold text-zinc-500">
-                        {displayCat}
-                      </span>
-                      <div className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                        <span>Open</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                      <div className="pt-3 mt-3 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-zinc-500 group-hover:text-brand-gold transition">
+                        <span className="text-[10px] uppercase font-bold text-zinc-500">
+                          {displayCat}
+                        </span>
+                        <div className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                          <span>Open</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </div>
                       </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {activeCategory === 'all' && !searchQuery.trim() && filteredTools.length > 12 && (
+                <div className="mt-8 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTools((prev) => !prev)}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-brand-gold/30 text-brand-gold text-xs font-bold transition shadow-sm"
+                  >
+                    <span>
+                      {showAllTools
+                        ? 'Show Fewer Tools'
+                        : `View All ${filteredTools.length} PDF Tools`}
+                    </span>
+                    <ArrowRight
+                      className={`w-3.5 h-3.5 transition-transform ${showAllTools ? 'rotate-90' : ''}`}
+                    />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 
