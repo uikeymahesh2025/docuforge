@@ -47,7 +47,7 @@ export const Footer: React.FC = () => {
       </div>
 
       {/* Main Footer Links */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
         {/* Brand Column */}
         <div className="col-span-2 space-y-3">
           <div className="flex items-center gap-2">
@@ -107,6 +107,28 @@ export const Footer: React.FC = () => {
             <li><Link to={lp('/terms')} className="hover:text-brand-gold transition">{t.footer.terms}</Link></li>
             <li><Link to={lp('/contact')} className="hover:text-brand-gold transition">{t.footer.contactUs}</Link></li>
             <li><Link to={lp('/refund-policy')} className="hover:text-brand-gold transition">{t.footer.refundPolicy}</Link></li>
+          </ul>
+        </div>
+
+        {/* More by UIKEY LABS */}
+        <div className="space-y-2">
+          <p className="font-semibold text-zinc-200 text-xs uppercase tracking-wider">More by UIKEY LABS</p>
+          <ul className="space-y-1.5 text-zinc-400">
+            <li>
+              <a href="https://uikeylabs.com/" target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition">
+                UIKEY LABS Home
+              </a>
+            </li>
+            <li>
+              <a href="https://pdf.uikeylabs.com/" target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition">
+                Uikey PDF
+              </a>
+            </li>
+            <li>
+              <a href="https://uikeysrt.vercel.app/" target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition">
+                Uikey SRT Studio
+              </a>
+            </li>
           </ul>
         </div>
       </div>

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Crown,
   Globe,
+  ExternalLink,
 } from 'lucide-react';
 import { MegaMenu } from './MegaMenu';
 import { GlobalSearchModal } from './GlobalSearchModal';
@@ -31,6 +32,7 @@ export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const [isMoreToolsOpen, setIsMoreToolsOpen] = useState(false);
   const { theme, setTheme } = useThemeStore();
   const { isPro, openUpgradeModal } = useProStore();
   const { locale, setLocale } = useLocaleStore();
@@ -56,25 +58,37 @@ export const Navbar: React.FC = () => {
     <>
       <header className="sticky top-0 z-40 bg-[#09090C]/90 backdrop-blur-md border-b border-white/10 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Logo */}
-          <div className="flex items-center gap-6">
-            <Link to={buildLocalizedPath('/', locale)} className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center">
-                <div className="w-full h-full bg-[#0C0C10] rounded-[11px] flex items-center justify-center">
-                  <span className="font-black text-xs tracking-tighter text-amber-400 group-hover:scale-110 transition-transform">
-                    DF
+          {/* Logo & UIKEY LABS Badge */}
+          <div className="flex items-center gap-3 sm:gap-5">
+            <div className="flex items-center gap-2.5">
+              <Link to={buildLocalizedPath('/', locale)} className="flex items-center gap-2.5 group">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center">
+                  <div className="w-full h-full bg-[#0C0C10] rounded-[11px] flex items-center justify-center">
+                    <span className="font-black text-xs tracking-tighter text-amber-400 group-hover:scale-110 transition-transform">
+                      DF
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
+                    DocuForge <span className="text-brand-gold text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-brand-gold/30">AI</span>
+                  </span>
+                  <span className="text-[10px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold">
+                    by UIKEY AI
                   </span>
                 </div>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
-                  DocuForge <span className="text-brand-gold text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-brand-gold/30">AI</span>
-                </span>
-                <span className="text-[10px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold">
-                  by UIKEY AI
-                </span>
-              </div>
-            </Link>
+              </Link>
+
+              <a
+                href="https://uikeylabs.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-brand-gold/40 text-[11px] font-semibold text-zinc-300 hover:text-brand-gold transition shrink-0"
+                title="Visit UIKEY LABS"
+              >
+                ← By UIKEY LABS
+              </a>
+            </div>
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
@@ -162,6 +176,46 @@ export const Navbar: React.FC = () => {
                 <span className="font-semibold text-emerald-400 block mb-0.5">Zero Server Uploads</span>
                 Your PDFs and photos are processed 100% locally in your browser's private memory.
               </div>
+            </div>
+
+            {/* More Tools (UIKEY LABS Ecosystem) Dropdown */}
+            <div className="relative hidden lg:block">
+              <button
+                type="button"
+                onClick={() => setIsMoreToolsOpen((prev) => !prev)}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 hover:text-brand-gold text-xs font-semibold transition"
+              >
+                <span>More Tools</span>
+                <ChevronDown className="w-3 h-3 text-zinc-400" />
+              </button>
+
+              {isMoreToolsOpen && (
+                <div
+                  onMouseLeave={() => setIsMoreToolsOpen(false)}
+                  className="absolute right-0 mt-1.5 w-52 rounded-xl bg-[#121218] border border-white/10 shadow-2xl py-1.5 z-50"
+                >
+                  <a
+                    href="https://uikeylabs.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setIsMoreToolsOpen(false)}
+                    className="flex items-center justify-between px-3.5 py-2 text-xs text-zinc-200 hover:bg-white/5 hover:text-brand-gold transition"
+                  >
+                    <span>UIKEY LABS Home</span>
+                    <ExternalLink className="w-3 h-3 text-zinc-500" />
+                  </a>
+                  <a
+                    href="https://uikeysrt.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setIsMoreToolsOpen(false)}
+                    className="flex items-center justify-between px-3.5 py-2 text-xs text-zinc-200 hover:bg-white/5 hover:text-brand-gold transition"
+                  >
+                    <span>Uikey SRT Studio</span>
+                    <ExternalLink className="w-3 h-3 text-zinc-500" />
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Language Switcher Dropdown */}
