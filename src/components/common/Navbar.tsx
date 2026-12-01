@@ -57,12 +57,12 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#09090C]/90 backdrop-blur-md border-b border-white/10 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-2">
           {/* Logo & UIKEY LABS Badge */}
-          <div className="flex items-center gap-3 sm:gap-5">
-            <div className="flex items-center gap-2.5">
-              <Link to={buildLocalizedPath('/', locale)} className="flex items-center gap-2.5 group">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center">
+          <div className="flex items-center gap-2.5 lg:gap-4 min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <Link to={buildLocalizedPath('/', locale)} className="flex items-center gap-2 group shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 p-[1px] shadow-gold-glow flex items-center justify-center shrink-0">
                   <div className="w-full h-full bg-[#0C0C10] rounded-[11px] flex items-center justify-center">
                     <span className="font-black text-xs tracking-tighter text-amber-400 group-hover:scale-110 transition-transform">
                       DF
@@ -70,10 +70,10 @@ export const Navbar: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
+                  <span className="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1 whitespace-nowrap">
                     DocuForge <span className="text-brand-gold text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-brand-gold/30">AI</span>
                   </span>
-                  <span className="text-[10px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold">
+                  <span className="text-[9px] text-zinc-400 -mt-0.5 tracking-wider uppercase font-semibold whitespace-nowrap">
                     by UIKEY AI
                   </span>
                 </div>
@@ -83,7 +83,7 @@ export const Navbar: React.FC = () => {
                 href="https://uikeylabs.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-brand-gold/40 text-[11px] font-semibold text-zinc-300 hover:text-brand-gold transition shrink-0"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-brand-gold/40 text-[11px] font-semibold text-zinc-300 hover:text-brand-gold transition shrink-0 whitespace-nowrap"
                 title="Visit UIKEY LABS"
               >
                 ← By UIKEY LABS
@@ -91,10 +91,10 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-0.5 shrink-0">
               <button
                 onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   isMegaMenuOpen
                     ? 'text-brand-gold bg-white/5'
                     : 'text-zinc-300 hover:text-white hover:bg-white/5'
@@ -102,7 +102,7 @@ export const Navbar: React.FC = () => {
               >
                 <span>{t.nav.allTools}</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
                     isMegaMenuOpen ? 'rotate-180 text-brand-gold' : ''
                   }`}
                 />
@@ -110,7 +110,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to={buildLocalizedPath('/pdf-editor', locale)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   cleanPath === '/pdf-editor'
                     ? 'text-brand-gold bg-white/5'
                     : 'text-zinc-300 hover:text-white hover:bg-white/5'
@@ -121,7 +121,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to={buildLocalizedPath('/merge-pdf', locale)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   cleanPath === '/merge-pdf'
                     ? 'text-brand-gold bg-white/5'
                     : 'text-zinc-300 hover:text-white hover:bg-white/5'
@@ -132,7 +132,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to={buildLocalizedPath('/organize-pdf', locale)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   cleanPath === '/organize-pdf'
                     ? 'text-brand-gold bg-white/5'
                     : 'text-zinc-300 hover:text-white hover:bg-white/5'
@@ -143,7 +143,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to={buildLocalizedPath('/compress-pdf', locale)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   cleanPath === '/compress-pdf'
                     ? 'text-brand-gold bg-white/5'
                     : 'text-zinc-300 hover:text-white hover:bg-white/5'
@@ -154,7 +154,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to={buildLocalizedPath('/wedding-studio', locale)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`hidden 2xl:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   cleanPath.startsWith('/wedding-studio')
                     ? 'text-amber-400 bg-amber-400/10'
                     : 'text-zinc-300 hover:text-amber-300 hover:bg-white/5'
@@ -167,9 +167,9 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Right Action Bar */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* 100% Client-Side Private Badge */}
-            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium tracking-wide group relative cursor-help">
+            <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium tracking-wide group relative cursor-help whitespace-nowrap shrink-0">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{t.nav.privateBadge}</span>
               <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 hidden group-hover:block z-50 w-64 p-2.5 rounded-lg bg-zinc-950/95 border border-white/10 text-[11px] text-zinc-300 shadow-2xl backdrop-blur-md pointer-events-none leading-relaxed text-center">
@@ -179,11 +179,11 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* More Tools (UIKEY LABS Ecosystem) Dropdown */}
-            <div className="relative hidden lg:block">
+            <div className="relative hidden md:block shrink-0">
               <button
                 type="button"
                 onClick={() => setIsMoreToolsOpen((prev) => !prev)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 hover:text-brand-gold text-xs font-semibold transition"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 hover:text-brand-gold text-xs font-semibold whitespace-nowrap transition"
               >
                 <span>More Tools</span>
                 <ChevronDown className="w-3 h-3 text-zinc-400" />
@@ -219,11 +219,11 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* Language Switcher Dropdown */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setIsLangOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 text-xs font-semibold transition"
+                className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 hover:border-brand-gold/50 text-xs font-semibold whitespace-nowrap transition"
                 aria-label="Select Language"
                 title="Change Language"
               >
@@ -260,12 +260,12 @@ export const Navbar: React.FC = () => {
             {/* Search Button */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 text-xs transition"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 text-xs whitespace-nowrap shrink-0 transition"
               title="Search tools (Ctrl+K)"
             >
               <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t.nav.searchPlaceholder}</span>
-              <kbd className="hidden lg:inline text-[10px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded border border-white/5">
+              <span className="hidden 2xl:inline">{t.nav.searchPlaceholder}</span>
+              <kbd className="hidden 2xl:inline text-[10px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded border border-white/5">
                 ⌘K
               </kbd>
             </button>
@@ -273,7 +273,7 @@ export const Navbar: React.FC = () => {
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/5 transition"
+              className="p-2 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-white/5 transition shrink-0"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -282,7 +282,7 @@ export const Navbar: React.FC = () => {
             {/* Pro Upgrade / Active Button */}
             <button
               onClick={openUpgradeModal}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm ${
+              className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition shadow-sm ${
                 isPro
                   ? 'bg-amber-500/15 border border-brand-gold/40 text-brand-gold shadow-gold-glow'
                   : 'bg-gradient-to-r from-amber-500/20 to-yellow-500/20 border border-brand-gold/40 text-brand-gold hover:from-amber-500 hover:to-amber-600 hover:text-black'
@@ -290,13 +290,13 @@ export const Navbar: React.FC = () => {
               title={isPro ? 'Pro Active Lifetime' : 'Upgrade to Pro'}
             >
               <Crown className="w-3.5 h-3.5 text-amber-400" />
-              <span>{isPro ? 'PRO Active' : 'Upgrade Pro'}</span>
+              <span>{isPro ? 'PRO' : 'Pro'}</span>
             </button>
 
             {/* Open Editor CTA Button (No Login, directly opens editor) */}
             <Link
               to={buildLocalizedPath('/pdf-editor', locale)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:brightness-110 shadow-gold-glow transition active:scale-95"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:brightness-110 shadow-gold-glow whitespace-nowrap shrink-0 transition active:scale-95"
             >
               <FileEdit className="w-3.5 h-3.5" />
               <span>{t.nav.openEditor}</span>
@@ -305,10 +305,10 @@ export const Navbar: React.FC = () => {
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-white/5 transition"
+              className="lg:hidden p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-white/5 transition shrink-0"
               aria-label="Open mobile menu"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5" />
             </button>
           </div>
         </div>
